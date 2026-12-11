@@ -317,7 +317,8 @@ public sealed record HeaderSizingTable(
 /// <param name="FootnoteId">The footnote it amends.</param>
 /// <param name="File">The overlay file.</param>
 /// <param name="Source">Where the amendment was read.</param>
-public sealed record PendingAmendment(string Table, string FootnoteId, string File, SourceRef Source);
+/// <param name="Text">The amended footnote, verbatim as the pack carries it.</param>
+public sealed record PendingAmendment(string Table, string FootnoteId, string File, SourceRef Source, string Text);
 
 /// <summary>A pack that loaded, validated and composed. The only way pack data enters memory (design §9.1).</summary>
 /// <param name="Manifest">The pack's manifest.</param>
