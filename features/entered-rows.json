@@ -63,6 +63,51 @@
       "milestone": "M10",
       "issue": 246,
       "kind": "unit"
+    },
+    {
+      "id": "ENTR-008",
+      "area": "ui",
+      "title": "The name last typed on an entered row is offered next time",
+      "acceptance": "The name typed as who entered a header row is kept in the user settings (settings version 5), offered the next time the form opens in place of the operating system's user name, and a version 4 settings file gives the defaults with a one-line notice.",
+      "milestone": "M10",
+      "issue": 247,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-009",
+      "area": "building",
+      "title": "What a check offers about an entered row, and the inputs a new row is entered for",
+      "acceptance": "A No data check with a pack chosen, side and bearing said and no row offers the entry; a live row offers Edit and Remove, a stale one Enter again and Remove, a superseded or not-bearing one Remove only, anything else nothing; and a row built from the inputs the form reads applies, with nothing moved, the moment it is saved with the wall's supports.",
+      "milestone": "M10",
+      "issue": 247,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-010",
+      "area": "building",
+      "title": "The form shows the pack's pending amendment for the table typed",
+      "acceptance": "The entry form shows, verbatim from the loaded pack, each pending footnote amendment whose table the typed table names, with the pack's short name and the amendment's page, and shows nothing for a table no pending amendment names.",
+      "milestone": "M10",
+      "issue": 247,
+      "kind": "unit"
+    },
+    {
+      "id": "GUI-ENTR-01",
+      "area": "ui",
+      "title": "Enter a header row by hand, see it labelled, resize the window and undo",
+      "acceptance": "With the sample window in an existing wall under the shipped CT pack, the Code check says No data and offers I have the code: enter this row; the form's Use this row stays disabled until the header, studs, code, table, page and row and name are filled in; entering the row shows ENTERED BY HAND with the name and citation in the panel and saves what the wall supports with it; making the window wider shows the stale sentence naming the header span; undo brings the row back and one more undo removes the row and the wall's supports together.",
+      "milestone": "M10",
+      "issue": 247,
+      "kind": "workflow"
+    },
+    {
+      "id": "GUI-ENTR-02",
+      "area": "ui",
+      "title": "Edit an entered row, remove it, and undo each",
+      "acceptance": "Edit row opens the form with the row's own header, studs and citation; changing the header and a stud count shows the new member and counts and the note in one undo step that undo reverses exactly; Remove row returns the opening to No data with the entry button, keeps what the wall supports, and undo puts the row back live.",
+      "milestone": "M10",
+      "issue": 247,
+      "kind": "workflow"
     }
   ]
 }

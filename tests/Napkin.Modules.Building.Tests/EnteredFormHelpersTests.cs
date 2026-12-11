@@ -41,12 +41,14 @@ public class EnteredFormHelpersTests
     static Opening WindowIn(Sketch sketch) => Opening.Find(sketch, WindowId)!;
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void A_live_row_offers_edit_and_remove()
     {
         Assert.Equal(CodeCheck.EnteredOffer.EditOrRemove, CodeCheck.OfferFor(Check(Fixture())));
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void A_stale_row_offers_to_enter_it_again_or_remove_it()
     {
         Sketch widened = Fixture().WithEntity(Fixture().Find<Box>(WindowId)! with { Width = Length.Inches(42) });
@@ -56,6 +58,7 @@ public class EnteredFormHelpersTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void No_row_under_no_table_with_a_pack_chosen_and_side_and_bearing_said_offers_the_entry_and_nothing_else_does()
     {
         Sketch bare = WithoutRow(Fixture());
@@ -75,6 +78,7 @@ public class EnteredFormHelpersTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void A_row_that_napkins_own_table_superseded_or_that_a_not_bearing_wall_ignores_can_only_be_removed()
     {
         Sketch sketch = WithWall(Fixture(), wall => wall with { Supports = "zz-roof" });
@@ -94,6 +98,7 @@ public class EnteredFormHelpersTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void A_row_entered_for_the_inputs_napkin_builds_is_live_the_moment_it_is_saved()
     {
         Sketch bare = WithoutRow(Fixture());
@@ -118,6 +123,7 @@ public class EnteredFormHelpersTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void There_are_no_inputs_to_enter_a_row_for_without_a_code_or_a_said_side()
     {
         Sketch bare = WithoutRow(Fixture());
@@ -131,6 +137,7 @@ public class EnteredFormHelpersTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-009")]
     public void The_this_opening_text_names_the_wall_the_span_the_six_site_values_and_the_pack()
     {
         Sketch bare = WithoutRow(Fixture());
@@ -141,5 +148,24 @@ public class EnteredFormHelpersTests
             CodeCheck.ThisOpeningWords(WindowIn(bare), inputs));
         Assert.Throws<ArgumentNullException>(() => CodeCheck.ThisOpeningWords(null!, inputs));
         Assert.Throws<ArgumentNullException>(() => CodeCheck.ThisOpeningWords(WindowIn(bare), null!));
+    }
+
+    [Fact]
+    [Trait("Feature", "ENTR-010")]
+    public void The_form_shows_the_packs_pending_amendment_for_the_table_typed_verbatim_and_nothing_for_another_table()
+    {
+        LoadedPack pack = Ct.Loaded.Single(candidate => candidate.Manifest.Id == "us-ct-2022");
+        PendingAmendment amendment = pack.Pending.First();
+
+        // Worked from the pack's own record, never from a literal: the text is whatever the pack carries.
+        string expected = $"{pack.Code.ShortName} amends Table {amendment.Table} footnote {amendment.FootnoteId} ({amendment.Source.Location}): {amendment.Text}";
+        Assert.Contains(expected, CodeCheck.PendingAmendmentLines(pack, $"table {amendment.Table.ToLowerInvariant()}, as printed"));
+        Assert.Empty(CodeCheck.PendingAmendmentLines(pack, "Table T-99"));
+        Assert.Empty(CodeCheck.PendingAmendmentLines(pack, string.Empty));
+        Assert.Throws<ArgumentNullException>(() => CodeCheck.PendingAmendmentLines(null!, "x"));
+        Assert.Throws<ArgumentNullException>(() => CodeCheck.PendingAmendmentLines(pack, null!));
+        Assert.Equal("CT 2022", pack.Code.ShortName);
+        Assert.Contains("ENTERED BY HAND", CodeCheck.EnteredFormIntro, StringComparison.Ordinal);
+        Assert.Contains("Wall 1", CodeCheck.EnteredFormSupportsNote("Wall 1"), StringComparison.Ordinal);
     }
 }

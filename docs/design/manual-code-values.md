@@ -738,3 +738,39 @@ The model, format 17 and the routing landed as §12's slice A describes, tests 1
    A removed row says "was removed" rather than "no longer applies". `samples restamp`'s case 17 wrote
    the samples through the real `SceneWriter`, which also put `porch-12x10`'s site fields in the
    writer's own order.
+
+---
+
+## 17. As built: slice B (#247), and where it departs from this note
+
+The form, its buttons and its two workflows landed as §12's slice B describes. What differs, and why:
+
+1. **`PendingAmendment` carries its footnote's text.** §2.2 asks the form to show the pending
+   amendment "verbatim", but the loaded pack kept only the table, the footnote id and the source, not
+   the text (`Composer.ApplyFootnotes` read `footnote.Text` and dropped it). The record gained a
+   `Text`; nothing else in the pack format moved. The form shows each pending amendment whose table
+   the typed table names — a case-insensitive "the typed text contains the table's designation" — as
+   *"CT 2022 amends Table R602.7(1) footnote e (p. 145): …"*, from `CodeCheck.PendingAmendmentLines`.
+2. **One header picker, not plies and lumber apart.** The form's **Header** is one picker over the
+   same `MainWindow.HeaderChoices` the not-bearing wall's typed header uses (one to three plies of each
+   library 2x), so the member is always one the frame can buy. A row whose lumber the library does not
+   have (hand-edited, or another build's) is shown as an extra item rather than dropped when it is edited.
+3. **Everything the row records is read when Use this row is pressed.** The form shows the inputs live,
+   and re-reads the design, the pack and the opening at press time (`CodeCheck.EnteredInputs`, which
+   reads the same values `Moved` compares), so a row cannot be saved for inputs that moved while the
+   form was open. The form follows the drawing: it closes when its opening, the code or the wall's side is gone.
+4. **The wall's supports is the form's own field and is saved with the row** (§16 item 7): one `Batch`
+   of `SetWallInputs` and `SetEnteredHeader`, one undo step. Because the wall's supports is shared by
+   every opening in the wall, entering a second opening's row with different supports text stales the
+   first opening's row; the recompute message says so ("what the wall supports moved…"). The form says
+   it too.
+5. **The name** is offered from `UserSettings.EnteredBy` (settings version 5, no converter: a version 4
+   file gives the defaults and a notice), else `Environment.UserName`. It is kept only when a row is saved.
+6. **Buttons by §5.1's routing, one helper.** `CodeCheck.OfferFor` returns what a check offers (enter,
+   edit and remove, enter again and remove, remove only, none); the panel only shows what it says. A
+   superseded row, and one kept on a not-bearing wall, can be removed and nothing else.
+7. **Workflows are `GUI-ENTR-01` and `GUI-ENTR-02`** (§16 item 6), run on the sample under the shipped CT
+   pack with everything typed obviously synthetic (the citation starts `SYNTHETIC TEST DATA - NOT CODE
+   VALUES`, the wall "supports" `synthetic-roof`); the prefilled operating-system name is overwritten
+   and never asserted. Unit features `ENTR-008…010`.
+
