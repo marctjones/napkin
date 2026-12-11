@@ -1,0 +1,74 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="720"
+        x:Class="Napkin.App.EnteredHeaderWindow"
+        Title="Enter a header row"
+        Icon="/Assets/napkin-256.png"
+        Width="560" Height="720"
+        MinWidth="380" MinHeight="420">
+
+    <!--
+        One header row a person read from their own copy of the code, for one opening
+        (docs/design/manual-code-values.md §2, issue #247). napkin shows what it knows, asks for the
+        row and where it was read, and never fills a field in. Not modal, like CodeWindow: the drawing
+        goes on being edited, and the window follows it (it closes when its opening is gone).
+    -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="14" Spacing="6">
+            <TextBlock Name="IntroText" FontSize="11" TextWrapping="Wrap" AutomationProperties.Name="What this form does" />
+            <TextBlock Name="AmendmentText" FontSize="11" FontStyle="Italic" TextWrapping="Wrap" IsVisible="False"
+                       AutomationProperties.Name="The pack's amendment for this table" />
+
+            <TextBlock Text="This opening" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <TextBlock Name="OpeningText" FontSize="11" TextWrapping="Wrap" AutomationProperties.Name="This opening" />
+            <TextBlock Name="SiteNote" FontSize="10" Opacity="0.8" TextWrapping="Wrap" />
+
+            <TextBlock Text="What the wall supports" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <TextBox Name="SupportsBox" FontSize="12" AutomationProperties.Name="What the wall supports"
+                     PlaceholderText="as the table's column heading prints it" />
+            <TextBlock Name="SupportsNote" FontSize="10" Opacity="0.8" TextWrapping="Wrap" />
+
+            <TextBlock Text="What the row says" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Text="Header" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <ComboBox Grid.Row="0" Grid.Column="1" Name="HeaderBox" FontSize="12" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+                          MaxDropDownHeight="260" AutomationProperties.Name="Header" />
+                <TextBlock Grid.Row="1" Text="Jack studs each side" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="JackBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Jack studs each side" />
+                <TextBlock Grid.Row="2" Text="King studs each side" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="2" Grid.Column="1" Name="KingBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="King studs each side" />
+            </Grid>
+
+            <TextBlock Text="Where you read it" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Text="Code and edition" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="0" Grid.Column="1" Name="CodeBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Code and edition"
+                         PlaceholderText="2021 IRC as adopted by CT 2022" />
+                <TextBlock Grid.Row="1" Text="Table" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="TableBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Table"
+                         PlaceholderText="as printed" />
+                <TextBlock Grid.Row="2" Text="Page and row" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="2" Grid.Column="1" Name="LocationBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Page and row"
+                         PlaceholderText="as printed" />
+                <TextBlock Grid.Row="3" Text="Notes (optional)" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="3" Grid.Column="1" Name="NotesBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Notes"
+                         PlaceholderText="a footnote you applied, an interpolation you did by hand" />
+            </Grid>
+
+            <TextBlock Text="Entered by" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <TextBox Name="NameBox" FontSize="12" AutomationProperties.Name="Entered by" />
+            <TextBlock Name="NameNote" FontSize="10" Opacity="0.8" TextWrapping="Wrap" />
+
+            <TextBlock Name="ErrorText" FontSize="11" TextWrapping="Wrap" IsVisible="False"
+                       Foreground="{DynamicResource SystemErrorTextColor}" AutomationProperties.Name="Why the row was not entered" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                <Button Name="UseButton" Content="Use this row" FontSize="12" IsEnabled="False" Click="OnUseClicked"
+                        AutomationProperties.Name="Use this row"
+                        ToolTip.Tip="Enabled once the header, the studs, the code, the table, the page and row, and your name are all filled in." />
+                <Button Name="CancelButton" Content="Cancel" FontSize="12" Click="OnCancelClicked" AutomationProperties.Name="Cancel" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

@@ -453,6 +453,42 @@ public static class CodeCheck
         return string.Join(" · ", parts);
     }
 
+    /// <summary>The fixed text at the top of the entry form (manual-code-values "How to use it").</summary>
+    public const string EnteredFormIntro =
+        "You are typing one row from your own copy of the code into this project. napkin will use it for this opening only, "
+        + "label it " + EnteredRow.Tag + " wherever it appears, and stop using it the moment the opening, the wall, the site values or the adopted code change. "
+        + "napkin does not check it. Apply your state's amendments yourself.";
+
+    /// <summary>What the form says about the site values it records (§2.1): as they are, including "not entered".</summary>
+    public const string EnteredFormSiteNote =
+        "The site values are recorded as they are, including any not entered; a change to one of them, even one now entered, makes the row stop applying.";
+
+    /// <summary>What the form says about the name it keeps (§8).</summary>
+    public const string EnteredFormNameNote = "The name goes into the project file with the row, so anyone who opens it sees who entered it.";
+
+    /// <summary>What the form says about what the wall supports, which the row saves with it so the row applies the moment it is saved.</summary>
+    public static string EnteredFormSupportsNote(string wall)
+        => $"Saved with the row as what {wall} supports, so the row applies as soon as it is saved. Another opening in {wall} with a different entry will move it.";
+
+    /// <summary>
+    /// The pack's pending amendments to the table a person typed, each as one sentence with its
+    /// verbatim footnote text (manual-code-values §2.2): "CT 2022 amends Table R602.7(1) footnote e
+    /// (p. 145): «…»". Empty when none match. Shown, never applied.
+    /// </summary>
+    /// <param name="pack">The adopted code's pack.</param>
+    /// <param name="typedTable">The table as the person typed it; an amendment matches when the typed text names its table.</param>
+    public static ImmutableArray<string> PendingAmendmentLines(LoadedPack pack, string typedTable)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        ArgumentNullException.ThrowIfNull(typedTable);
+        return
+        [
+            .. pack.Pending
+                .Where(amendment => typedTable.Contains(amendment.Table, StringComparison.OrdinalIgnoreCase))
+                .Select(amendment => $"{pack.Code.ShortName} amends Table {amendment.Table} footnote {amendment.FootnoteId} ({amendment.Source.Location}): {amendment.Text}"),
+        ];
+    }
+
     /// <summary>
     /// The entered row as a result: its member and counts, and where it came from, with the inputs
     /// it was entered for in words — never a citation, never napkin's (§3.1).

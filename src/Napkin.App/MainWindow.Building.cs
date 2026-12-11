@@ -30,6 +30,23 @@ public partial class MainWindow
     bool _fillingSpacing;
     bool _fillingSupports;
     CodeWindow? _codeWindow;
+    EnteredHeaderWindow? _enteredWindow;
+    EntityId? _checkedOpening;
+
+    /// <summary>The entry form for a header row, when open (manual-code-values, #247).</summary>
+    public EnteredHeaderWindow? EnteredForm => _enteredWindow;
+
+    /// <summary><b>I have the code: enter this row…</b>, under a No data code check.</summary>
+    public Button EnterRowControl => EnterRowButton;
+
+    /// <summary><b>Enter the row again…</b>, under a stale entered row.</summary>
+    public Button EnterAgainControl => EnterAgainButton;
+
+    /// <summary><b>Edit row…</b>, under a live entered row.</summary>
+    public Button EditRowControl => EditRowButton;
+
+    /// <summary><b>Remove row</b>, under any entered row.</summary>
+    public Button RemoveRowControl => RemoveRowButton;
 
     /// <summary>
     /// Where napkin looks for code packs: the shipped folder beside the executable and the per-user
@@ -161,6 +178,61 @@ public partial class MainWindow
 
     void OnCodeClicked(object? sender, RoutedEventArgs e) => OpenCode();
 
+    void OnEnterRowClicked(object? sender, RoutedEventArgs e) => OpenEnteredForm(EnteredFormMode.Enter);
+
+    void OnEnterAgainClicked(object? sender, RoutedEventArgs e) => OpenEnteredForm(EnteredFormMode.EnterAgain);
+
+    void OnEditRowClicked(object? sender, RoutedEventArgs e) => OpenEnteredForm(EnteredFormMode.Edit);
+
+    void OnRemoveRowClicked(object? sender, RoutedEventArgs e) => RemoveEnteredRow();
+
+    /// <summary>Opens the form for a header row for the opening the Code check block is showing, or brings the open one forward.</summary>
+    public EnteredHeaderWindow? OpenEnteredForm(EnteredFormMode mode)
+    {
+        if (_checkedOpening is not { } opening)
+        {
+            return null;
+        }
+
+        _enteredWindow?.Close();
+        _enteredWindow = new EnteredHeaderWindow
+        {
+            Live = () => (Editor.Sketch, Packs),
+            Apply = (request, what) => Editor.Apply(request, what) is Succeeded,
+            RememberName = name => Settings.Update(settings => settings with { EnteredBy = name }),
+            DefaultName = Settings.Current.EnteredBy ?? Environment.UserName,
+            HeaderChoices = HeaderChoices,
+        };
+        EnteredHeaderWindow form = _enteredWindow;
+        form.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_enteredWindow, form))
+            {
+                _enteredWindow = null;
+            }
+        };
+        if (!form.Open(opening, mode))
+        {
+            _enteredWindow = null;
+            return null;
+        }
+
+        form.Show(this);
+        form.Activate();
+        return form;
+    }
+
+    /// <summary>Removes the entered header row from the opening the Code check block is showing; one undo step.</summary>
+    public void RemoveEnteredRow()
+    {
+        if (_checkedOpening is not { } id || Opening.Find(Editor.Sketch.After(), id) is not { } opening || opening.Box.EnteredHeader is null)
+        {
+            return;
+        }
+
+        Editor.Apply(new SetEnteredHeader(id, null), $"Removed the header row entered by hand for {opening.Name}");
+    }
+
     SitePlanWindow? _siteWindow;
 
     /// <summary>The site plan window, when it is open.</summary>
@@ -282,7 +354,7 @@ public partial class MainWindow
             ? $"{o.Opening.Name}: a {(o.Opening.Kind == OpeningKind.Door ? "door" : "window")} in {wall.Name}, "
               + $"{Text(o.Opening.Width)} × {Text(o.Opening.Height)} rough opening, sill {Text(o.Opening.Sill)}, "
               + $"{Text(o.Opening.Offset)} along. Header {Text(o.HeaderLength)} long in {Text(o.HeaderRoom)} of room"
-              + (check?.Result is HeaderResult.Sized ? "." : check?.NotChecked is not null ? ": your choice." : ": not yet sized.")
+              + (check?.Result is HeaderResult.Sized ? "." : check?.Result is HeaderResult.Entered ? ": entered by hand." : check?.NotChecked is not null ? ": your choice." : ": not yet sized.")
             : $"{wall.Name}: a wall of {framing.Stock?.Name ?? "no library"} studs, {Text(wall.Length)} long, "
               + $"{Text(wall.Thickness)} thick, {Text(wall.Height)} tall.";
 
@@ -325,10 +397,18 @@ public partial class MainWindow
     void ShowCodeCheck(OpeningCheck? check)
     {
         CodeCheckFields.IsVisible = check is not null;
+        _checkedOpening = check?.Opening.Id;
         if (check is null)
         {
             return;
         }
+
+        CodeCheck.EnteredOffer offer = CodeCheck.OfferFor(check);
+        EnterRowButton.IsVisible = offer == CodeCheck.EnteredOffer.Enter;
+        EnterAgainButton.IsVisible = offer == CodeCheck.EnteredOffer.EnterAgainOrRemove;
+        EditRowButton.IsVisible = offer == CodeCheck.EnteredOffer.EditOrRemove;
+        RemoveRowButton.IsVisible = offer is CodeCheck.EnteredOffer.EditOrRemove or CodeCheck.EnteredOffer.EnterAgainOrRemove or CodeCheck.EnteredOffer.RemoveOnly;
+        EnteredRowButtons.IsVisible = offer != CodeCheck.EnteredOffer.None;
 
         CheckWords words = CodeCheck.Words(check, MaterialsLibrary.Shipped);
         CodeCheckHeadline.Text = words.Headline;

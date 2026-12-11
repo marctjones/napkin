@@ -35,7 +35,7 @@ public partial class MainWindow
     public string WallNoteText => WallNote.IsVisible ? WallNote.Text ?? string.Empty : string.Empty;
 
     /// <summary>The headers a person may choose: one to three plies of each dimension 2x lumber in the library.</summary>
-    static ImmutableArray<TypedHeader> HeaderChoices { get; } =
+    internal static ImmutableArray<TypedHeader> HeaderChoices { get; } =
     [
         .. MaterialsLibrary.Shipped.Items
             .OfType<LumberStock>()
