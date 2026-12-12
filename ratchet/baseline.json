@@ -38,8 +38,8 @@
       "branch": 95.68
     },
     "Napkin.Modules.Building": {
-      "line": 99.49,
-      "branch": 99.25
+      "line": 99.53,
+      "branch": 99.31
     },
     "Napkin.Modules.Editing": {
       "line": 98.23,
@@ -51,7 +51,7 @@
     }
   },
   "gui": {
-    "workflowsPassed": 125,
+    "workflowsPassed": 126,
     "workflowIds": [
       "CVS-011",
       "CVS-012",
@@ -115,6 +115,7 @@
       "GUI-DRAW-10",
       "GUI-ENTR-01",
       "GUI-ENTR-02",
+      "GUI-ENTR-03",
       "GUI-FURN-01",
       "GUI-FURN-02",
       "GUI-JOIN-01",
