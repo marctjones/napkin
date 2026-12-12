@@ -774,3 +774,36 @@ The form, its buttons and its two workflows landed as §12's slice B describes. 
    VALUES`, the wall "supports" `synthetic-roof`); the prefilled operating-system name is overwritten
    and never asserted. Unit features `ENTR-008…010`.
 
+## 18. As built: slice D (#249), and where it departs from this note
+
+Slice D is bracing entered as two typed lengths (§3.5), scene format 18. What differs from §3.5, §7.1
+and §13:
+
+1. **The check lives on the box, not inside `WallInputs`.** `Box.EnteredBracing` is its own property
+   beside `Box.EnteredHeader`. `WallInputs` is rebuilt in many places (every wall-input edit, side
+   and bearing changes, the renovation tools), and a row carried inside it would be dropped by any
+   rebuild that forgot it. A wall's check is therefore untouched by `SetWallInputs`, including
+   `SetWallInputs(null)`. In the file it is `wall.enteredBracing`; a wall that has a check and nothing
+   else is written as an object of nulls plus the check, and an all-null wall object with no check
+   is refused (one spelling of "not a wall").
+2. **The sixth result is `BracingResult.Entered`**, built only by `BracingCheck`, never by the engine
+   (a test asserts the engine alone never answers it). `Meets` is provided at least required, and
+   `Shortfall` is derived, never typed. The five new `BracingChangeKind`s sit beside their twins so
+   the recompute's ranking reads naturally: an entered check that becomes out of scope is newly
+   flagged, one that loses its answer is no longer computable.
+3. **`BracingCheck.Check` is the one entry point that routes** through the check; `Of` calls it. A
+   direct `BracingCheck.For` call would bypass the row, and the app no longer makes one.
+4. **Stale and superseded follow slice A's rules** (§6): the check applies only on `NoData` with
+   `NoBracingProvisions` and nothing moved; any other `NoData` (including no pack selected) is stale,
+   anything napkin answers itself is superseded. Inputs are compared as values, never as their words.
+5. **The form is `EnteredBracingWindow`**, a twin of the header form with no table or amendment line
+   (there is no pending-amendment text for bracing). Use this check is one `SetEnteredBracing`, so one
+   undo step; unlike the header form it does not save what the wall supports, because bracing does
+   not read it. Lengths are typed as feet and inches and a value that rounds is refused rather than
+   rounded.
+6. **Ids:** unit features `ENTR-012…017`, workflow `GUI-ENTR-03`, run under the shipped CT pack on
+   the sample wall with everything typed obviously synthetic. The segment lengths shown to the person
+   are the wall's solid segments, exactly as the Bracing block lists them.
+7. **Model:** the issue labels this slice for a larger model; it was built on Sonnet 5.5 and every
+   commit's trailer says so.
+

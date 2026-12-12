@@ -27,9 +27,9 @@ namespace Napkin.App.GuiTests.Workflows;
 /// </remarks>
 public class EnteredRowWorkflows
 {
-    static readonly string Shipped = Path.Combine(AppContext.BaseDirectory, "packs");
+    internal static readonly string Shipped = Path.Combine(AppContext.BaseDirectory, "packs");
 
-    const string SyntheticCode = "SYNTHETIC TEST DATA - NOT CODE VALUES, Test Code 2099";
+    internal const string SyntheticCode = "SYNTHETIC TEST DATA - NOT CODE VALUES, Test Code 2099";
 
     [GuiWorkflow("GUI-ENTR-01")]
     public void Enter_a_header_row_by_hand_see_it_labelled_resize_the_window_and_undo() => GuiWorkflow.Run(app =>
@@ -215,7 +215,7 @@ public class EnteredRowWorkflows
     // ---- Steps ---------------------------------------------------------------------------
 
     /// <summary>File → Samples → Building → Window in an existing wall, then a click on Window 1 in the plan.</summary>
-    static EntityId SelectTheWindow(AppDriver app, MainWindow window)
+    internal static EntityId SelectTheWindow(AppDriver app, MainWindow window)
     {
         app.Click(CentreOf(window, window.FileMenuItem));
         app.Click(CentreOf(window, window.SamplesMenuItem));
@@ -256,7 +256,7 @@ public class EnteredRowWorkflows
     }
 
     /// <summary>Clicks a field, selects what is there and types over it.</summary>
-    static void Type(AppDriver driver, Visual root, TextBox field, string text)
+    internal static void Type(AppDriver driver, Visual root, TextBox field, string text)
     {
         driver.Click(CentreOf(root, field));
         driver.Chord(Key.A);
@@ -276,7 +276,7 @@ public class EnteredRowWorkflows
     }
 
     /// <summary>Types a width on the opening's width label.</summary>
-    static void TypeWidth(AppDriver app, MainWindow window, EntityId opening, string width)
+    internal static void TypeWidth(AppDriver app, MainWindow window, EntityId opening, string width)
     {
         app.Click(InWindow(window, window.Canvas.SelectionDimensionLabelAt(opening, Napkin.App.Editing.SizeAxis.Width)
             ?? throw new InvalidOperationException("The opening shows no width label.")));
@@ -285,7 +285,7 @@ public class EnteredRowWorkflows
         app.Press(Key.Enter);
     }
 
-    static Point At(MainWindow window, Point2 world) => InWindow(window, window.Canvas.View.ToScreen(world));
+    internal static Point At(MainWindow window, Point2 world) => InWindow(window, window.Canvas.View.ToScreen(world));
 
     static Point InWindow(MainWindow window, Point onCanvas)
     {
@@ -293,7 +293,7 @@ public class EnteredRowWorkflows
         return new Point(onCanvas.X + origin.X, onCanvas.Y + origin.Y);
     }
 
-    static Point CentreOf(Visual root, Visual control)
+    internal static Point CentreOf(Visual root, Visual control)
     {
         Point topLeft = control.TranslatePoint(new Point(0, 0), root)
             ?? throw new InvalidOperationException("The control is not in this window.");

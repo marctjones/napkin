@@ -211,6 +211,25 @@ The request is the wall's length, its height (bottom plate to top plates), its s
 with their methods, and the project's site values. The arithmetic is entirely the pack's
 ([rules-engine.md](rules-engine.md#wall-bracing)).
 
+**A bracing check you entered by hand** ([`design/manual-code-values.md`](design/manual-code-values.md) §3.5).
+Where the pack has no bracing provisions, a person with their own copy of the code can type the
+wall's check into the project: the braced length the code requires, the braced length the wall has,
+and where they read them (the code and its edition, the table, the page and the row), with their
+name and the date. Select the wall and press **I have the code: enter this check…** under Bracing.
+napkin does not work out either length and does not check them against anything; it compares the two
+you typed, exactly, and derives the shortfall. The panel says **ENTERED BY HAND** wherever it shows the
+check, with who typed it and from what, and what it is: "typed from a copy of the code; not napkin's
+data, not reviewed by napkin."
+
+The check is for this wall as it is: its length and height, its segments (so any opening added,
+moved or resized), the adopted code and the six site values. Change any of them and the check **no
+longer applies**; the panel goes back to No data and says which input moved and from what to what.
+**Enter the check again…** opens the form with the old words to correct, and **Remove check** drops
+it. **Edit check…** and **Remove check** are there for a check that applies. A pack that has
+bracing provisions always wins: the check is kept but says it is superseded, and napkin's own answer
+is the one shown. Entering, editing and removing are each one undo step. The check is saved with the
+wall (format 18, `wall.enteredBracing`, [file-format.md](file-format.md#a-bracing-check-entered-by-hand)).
+
 **Every edit recomputes**, and the message bar says what changed with the edit that caused it:
 "Set Window 1's width to 6'-1". Wall 1's braced line is now SHORT by 1'-6", braced 5'-0" of 6'-6"
 required (ZZ-BRACE.1)." On the plan, a braced segment is a thin tinted strip down the wall with the

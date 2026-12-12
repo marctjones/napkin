@@ -1871,7 +1871,8 @@ internal sealed class SceneBinder
         List<Length> segments = [];
         if (Take(fields, SceneNames.EnteredSegments) is not { } segmentsValue)
         {
-            Add(LoadProblemKind.MissingField, $"{fields.Path}/{SceneNames.EnteredSegments}", $"The field \"{SceneNames.EnteredSegments}\" is required and is not there.");
+            // Take has already said the field is missing.
+            segments.Clear();
         }
         else if (segmentsValue.ValueKind != JsonValueKind.Array)
         {

@@ -1,4 +1,4 @@
-# The napkin project file — container version 2, scene format version 17
+# The napkin project file — container version 2, scene format version 18
 
 This is the public description of what napkin reads and writes. The format is documented
 regardless of the app's own license, because an open, documented format is what keeps a project
@@ -784,6 +784,35 @@ a `for.pack` that is not a pack id; a `side` other than `exterior` or `interior`
 less; a negative load, wind speed or frost depth, or a building width of 0 or less; an unknown or
 missing field; a row on a box that is also a wall, deck or roof. The lumber is not checked against
 the materials library, as a part's stock name is not.
+
+### A bracing check entered by hand
+
+Format version 18 ([`manual-code-values.md`](./design/manual-code-values.md) §3.5, §7.1, #249). A
+wall object carries `"enteredBracing": null` or one check a person typed from their own copy of the
+code, for this wall only: the braced length required, the braced length provided, where they read
+them, who typed it and when, and the wall inputs it was typed for. A wall that has only a check
+and nothing else is still written as an object, every other field `null`; `"wall": null` means the
+box is not a wall and has no check. napkin never writes one for the person, uses it only while every
+recorded input equals the live one, under a pack with no bracing provisions, and labels it ENTERED
+BY HAND wherever it appears. Every field is written, every time. The values below only show the shape.
+
+```json
+"enteredBracing": { "required": 8192, "provided": 4096,
+                    "citation": { "code": "SYNTHETIC — Test Code 2099", "table": "Section S-99",
+                                  "location": "p. 99, row 9", "notes": null },
+                    "enteredBy": "A. Person", "enteredOn": "2026-09-27",
+                    "for": { "pack": "us-zz-test", "wallLength": 147456, "wallHeight": 98304,
+                             "segments": [55296, 55296], "groundSnowLoad": 99,
+                             "ultimateWindSpeed": null, "seismicDesignCategory": null,
+                             "frostDepth": null, "buildingWidth": null, "roofLiveLoad": null } }
+```
+
+Refused: a `required` or `provided` below 0; an empty `code`, `table`, `location` or `enteredBy`, or
+empty `notes` (write `null`); an `enteredOn` that is not `yyyy-MM-dd`; a `for.pack` that is not a
+pack id; a `wallLength` or `wallHeight` of 0 or less; a segment of 0 or less, or a `segments` that is
+not an array of lengths; a negative load, wind speed or frost depth, or a building width of 0 or less;
+an unknown or missing field; a check on a box that is also a deck or roof, an opening or a room;
+a wall object with every field `null` (write `"wall": null`).
 
 ### Container version 2: the underlay's image
 
