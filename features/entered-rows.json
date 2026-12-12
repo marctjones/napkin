@@ -155,6 +155,15 @@
       "kind": "unit"
     },
     {
+      "id": "ENTR-018",
+      "area": "permit",
+      "title": "The sheet notes and the permit list print an entered bracing check as the panel shows it",
+      "acceptance": "A wall's bracing check entered by hand prints on the sheet's notes and in the permit list with the panel's ENTERED BY HAND headline and provenance, filed as not sized, never as napkin's own sizing; a stale check prints its no-longer-applies sentence naming what moved and never the typed lengths; a superseded one prints napkin's answer with the superseded sentence.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
       "id": "GUI-ENTR-01",
       "area": "ui",
       "title": "Enter a header row by hand, see it labelled, resize the window and undo",

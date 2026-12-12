@@ -458,9 +458,13 @@ public static class BracingCheck
             // Short already ends "get it engineered", as the plain ToOutOfScope sentence relies on.
             BracingChangeKind.EnteredToOutOfScope =>
                 $"{wall}'s bracing is now {Short(change.After)}. The check {EnteredRow.Tag} is superseded by napkin's own provisions; remove it.",
+            // Three ways to lose the entered answer: an input it was entered for moved (stale); napkin's
+            // own provisions now apply but need a site value (superseded, kept); or it was removed.
             BracingChangeKind.EnteredToNoAnswer => after.Stale is { } stale
                 ? $"{wall}'s bracing: the check {EnteredRow.Tag} no longer applies ({string.Join("; ", stale.Moved.Select(m => $"{CodeCheck.Input(m.Input)} {m.Was} → {m.Now}"))}); {Short(change.After)}."
-                : $"{wall}'s bracing: the check {EnteredRow.Tag} was removed; {Short(change.After)}.",
+                : after.Superseded is not null
+                    ? $"{wall}'s bracing is now {Short(change.After)}. The check {EnteredRow.Tag} is superseded by napkin's own provisions; remove it."
+                    : $"{wall}'s bracing: the check {EnteredRow.Tag} was removed; {Short(change.After)}.",
             BracingChangeKind.EnteredToComputed =>
                 $"{wall}'s bracing is now checked by napkin: {Short(change.After)} — instead of the check {EnteredRow.Tag}. Remove the entered check.",
             BracingChangeKind.EnteredChanged => $"{wall}'s entered bracing check changed: {Short(change.Before)} → {Short(change.After)}.",

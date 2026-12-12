@@ -355,6 +355,16 @@ public class EnteredBracingCheckTests
             [$"Wall 1's bracing is now checked by napkin: {BracingCheck.Short(computed.Result)} — instead of the check ENTERED BY HAND. Remove the entered check."],
             BracingCheck.Changes([entered], [computed]));
 
+        // Napkin's own provisions apply but need a site value that is not entered: still superseded, never "removed".
+        Sketch missing = onBrace with { Site = onBrace.Site with { UltimateWindSpeedMph = null } };
+        WallBracingCheck lacking = Check(missing, CtAndBrace);
+        Assert.IsType<BracingResult.InputMissing>(lacking.Result);
+        Assert.Equal(Row(Fixture()), lacking.Superseded);
+        Assert.Equal(BracingChangeKind.EnteredToNoAnswer, Assert.Single(BracingCheck.Report([entered], [lacking]).Changes).Kind);
+        Assert.Equal(
+            [$"Wall 1's bracing is now {BracingCheck.Short(lacking.Result)}. The check ENTERED BY HAND is superseded by napkin's own provisions; remove it."],
+            BracingCheck.Changes([entered], [lacking]));
+
         // Flagged and lost counts reach the status line.
         Assert.Contains(
             BracingCheck.Report([entered], [stale]).NoLongerComputable,
