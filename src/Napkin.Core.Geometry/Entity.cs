@@ -165,6 +165,14 @@ public sealed record Box(
     public EnteredHeader? EnteredHeader { get; init; }
 
     /// <summary>
+    /// The bracing check a person typed for this box as a wall, from their own copy of the code, or
+    /// <see langword="null"/> when none (format version 18, docs/design/manual-code-values.md §3.5).
+    /// Its own property rather than a field of <see cref="WallInputs"/>, so no rebuild of a wall's
+    /// inputs can drop it. Never napkin's data; nothing in the kernel reads it.
+    /// </summary>
+    public EnteredBracing? EnteredBracing { get; init; }
+
+    /// <summary>
     /// What has been cut off the blank, in site order. Empty for a plain rectangle
     /// (<c>docs/design/shaped-parts-model.md</c> §1.1).
     /// </summary>
@@ -327,6 +335,7 @@ public sealed record Box(
            && Roof == other.Roof
            && Opening == other.Opening
            && EnteredHeader == other.EnteredHeader
+           && EnteredBracing == other.EnteredBracing
            && _cuts.SequenceEqual(other._cuts);
 
     /// <inheritdoc/>
@@ -347,6 +356,7 @@ public sealed record Box(
         hash.Add(Roof);
         hash.Add(Opening);
         hash.Add(EnteredHeader);
+        hash.Add(EnteredBracing);
         foreach (Cut cut in _cuts)
         {
             hash.Add(cut);

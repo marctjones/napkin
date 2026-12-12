@@ -243,6 +243,110 @@ public static class EnteredHeaderRules
     private static bool Blank(string text) => text.Trim().Length == 0;
 }
 
+/// <summary>
+/// The inputs an entered bracing check was typed for (manual-code-values §3.5, §6.1): the pack id,
+/// the wall's length and height, each segment's length in the wall's order (an opening added or
+/// moved changes them) and the six site values, each as it was — a value, or null for "not
+/// entered". The check applies only while every one equals the live value.
+/// </summary>
+/// <param name="Pack">The project's pack id when the check was entered (not its revision, §6.2).</param>
+/// <param name="WallLength">The wall's length.</param>
+/// <param name="WallHeight">The wall's height.</param>
+/// <param name="SegmentLengths">Each wall segment's length, in the wall's order.</param>
+/// <param name="GroundSnowLoadPsf">Ground snow load, or null.</param>
+/// <param name="UltimateWindSpeedMph">Wind speed, or null.</param>
+/// <param name="SeismicDesignCategory">Seismic design category, or null.</param>
+/// <param name="FrostDepth">Frost depth, or null.</param>
+/// <param name="BuildingWidth">Building width, or null.</param>
+/// <param name="RoofLiveLoadPsf">Roof live load, or null.</param>
+public sealed record EnteredBracingInputs(
+    string Pack,
+    Length WallLength,
+    Length WallHeight,
+    ImmutableArray<Length> SegmentLengths,
+    int? GroundSnowLoadPsf,
+    int? UltimateWindSpeedMph,
+    string? SeismicDesignCategory,
+    Length? FrostDepth,
+    Length? BuildingWidth,
+    int? RoofLiveLoadPsf)
+{
+    /// <summary>Each segment's length, in order; empty, never default.</summary>
+    public ImmutableArray<Length> SegmentLengths { get; init; } = SegmentLengths.IsDefault ? [] : SegmentLengths;
+
+    /// <summary>Equal when every field is, the segment lengths in order.</summary>
+    public bool Equals(EnteredBracingInputs? other)
+        => other is not null && Pack == other.Pack && WallLength == other.WallLength && WallHeight == other.WallHeight
+           && SegmentLengths.SequenceEqual(other.SegmentLengths)
+           && GroundSnowLoadPsf == other.GroundSnowLoadPsf && UltimateWindSpeedMph == other.UltimateWindSpeedMph
+           && SeismicDesignCategory == other.SeismicDesignCategory && FrostDepth == other.FrostDepth
+           && BuildingWidth == other.BuildingWidth && RoofLiveLoadPsf == other.RoofLiveLoadPsf;
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        HashCode hash = new();
+        hash.Add(Pack);
+        hash.Add(WallLength);
+        hash.Add(WallHeight);
+        hash.Add(GroundSnowLoadPsf);
+        hash.Add(UltimateWindSpeedMph);
+        hash.Add(SeismicDesignCategory);
+        hash.Add(FrostDepth);
+        hash.Add(BuildingWidth);
+        hash.Add(RoofLiveLoadPsf);
+        foreach (Length length in SegmentLengths)
+        {
+            hash.Add(length);
+        }
+
+        return hash.ToHashCode();
+    }
+}
+
+/// <summary>
+/// One bracing check a person typed from their own copy of the code, for one wall
+/// (manual-code-values §3.5): the braced length they work out is required and the braced length they
+/// count as provided, where they read it, who typed it and when, and the inputs it was typed for.
+/// Never napkin's data: napkin only compares the two lengths.
+/// </summary>
+/// <param name="Required">The required braced length, as the person works it out; not negative.</param>
+/// <param name="Provided">The braced length provided, as the person counts it; not negative.</param>
+/// <param name="Citation">Where they read it.</param>
+/// <param name="EnteredBy">Who typed it; never empty.</param>
+/// <param name="EnteredOn">The day it was typed.</param>
+/// <param name="For">The inputs it was typed for.</param>
+public sealed record EnteredBracing(
+    Length Required,
+    Length Provided,
+    EnteredCitation Citation,
+    string EnteredBy,
+    DateOnly EnteredOn,
+    EnteredBracingInputs For);
+
+/// <summary>What an entered bracing check may not be: the rules the loader and the updater share (manual-code-values §7.1).</summary>
+public static class EnteredBracingRules
+{
+    /// <summary>Why this check is refused, or null when it is fine.</summary>
+    public static string? Refusal(EnteredBracing row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        EnteredBracingInputs inputs = row.For;
+        return row.Required < Length.Zero || row.Provided < Length.Zero ? "a braced length is not negative"
+            : Blank(row.Citation.Code) || Blank(row.Citation.Table) || Blank(row.Citation.Location)
+                ? "an entered check says the code, the table and the page and row it was read from"
+            : Blank(row.EnteredBy) ? "an entered check says who entered it"
+            : !EnteredHeaderRules.IsPackId(inputs.Pack) ? $"\"{inputs.Pack}\" is not a code pack id (lower case, like us-ct-2022)"
+            : inputs.WallLength <= Length.Zero || inputs.WallHeight <= Length.Zero ? "a wall's length and height are longer than zero"
+            : inputs.SegmentLengths.Any(length => length <= Length.Zero) ? "a segment is longer than zero"
+            : inputs.GroundSnowLoadPsf < 0 || inputs.UltimateWindSpeedMph < 0 || inputs.RoofLiveLoadPsf < 0 ? "a load or a wind speed is not negative"
+            : inputs.FrostDepth < Length.Zero || inputs.BuildingWidth <= Length.Zero ? "a frost depth is not negative, and a building width is longer than zero"
+            : null;
+    }
+
+    private static bool Blank(string text) => text.Trim().Length == 0;
+}
+
 /// <summary>Which of a room's surfaces a finish goes on.</summary>
 public enum RoomSurfaces
 {

@@ -148,6 +148,14 @@ public sealed record SetOpeningFill(EntityId Box, OpeningFill? Fill) : Request;
 /// <param name="Row">The row, or <see langword="null"/> to remove it.</param>
 public sealed record SetEnteredHeader(EntityId Box, EnteredHeader? Row) : Request;
 
+/// <summary>
+/// Sets, edits or removes the bracing check a person typed for a wall from their own copy of the
+/// code (manual-code-values §3.5): each one undo step. Exact, moves nothing.
+/// </summary>
+/// <param name="Box">The wall's box.</param>
+/// <param name="Row">The check, or <see langword="null"/> to remove it.</param>
+public sealed record SetEnteredBracing(EntityId Box, EnteredBracing? Row) : Request;
+
 /// <summary>Sets a deck's inputs (deck-and-porch §2.2). Exact, moves nothing.</summary>
 /// <param name="Box">The deck's box.</param>
 /// <param name="Inputs">The inputs, or <see langword="null"/> for none.</param>

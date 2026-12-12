@@ -94,6 +94,14 @@ public sealed class DirectUpdater : IGeometryUpdater
                 null => new Rejected(RejectionReason.UnknownEntity),
                 _ => new Rejected(RejectionReason.DanglingReference),
             },
+            SetEnteredBracing bracing => sketch.Find(bracing.Box) switch
+            {
+                Box when bracing.Row is { } row && EnteredBracingRules.Refusal(row) is not null => new Rejected(RejectionReason.NonPositiveSize),
+                Box box when box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { EnteredBracing = bracing.Row }), ChangeSet.Empty with { Modified = [box.Id] }),
+                Box => new Rejected(RejectionReason.DanglingReference),
+                null => new Rejected(RejectionReason.UnknownEntity),
+                _ => new Rejected(RejectionReason.DanglingReference),
+            },
             SetStrutCuts cuts => ApplySetStrutCuts(sketch, cuts),
             SetNote note => sketch.Find(note.Id) switch
             {
