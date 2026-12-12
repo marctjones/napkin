@@ -717,12 +717,12 @@ public class AssistantWorkflows
                 app.Expect("Test loaded the model and asked for ok", () =>
                     Assert.Matches(@"^.+ loaded in \d+\.\d s and replied in \d+\.\d s: “ok”\.$", dialog.MlxTestLine));
 
-                // Use these settings (pointer): settings version 4 on disk with the Mlx provider and the folder.
+                // Use these settings (pointer): settings version 5 on disk with the Mlx provider and the folder.
                 where.Click(CentreOf(dialog, dialog.Use));
                 app.Expect("saved with the folder, and the note will say the model runs in napkin", () =>
                 {
                     Napkin.App.Settings.SettingsStore store = new(window.Settings.Location);
-                    Assert.Equal(4, store.Current.Version);
+                    Assert.Equal(5, store.Current.Version);
                     Assert.Equal(
                         new Napkin.App.Settings.AssistantSettings(Napkin.App.Settings.AssistantProvider.Mlx, "http://127.0.0.1:11434", null, 0.2, folder),
                         store.Current.Assistant);

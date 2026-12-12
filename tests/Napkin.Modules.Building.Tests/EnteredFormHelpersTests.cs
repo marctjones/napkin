@@ -146,6 +146,14 @@ public class EnteredFormHelpersTests
             "Wall 1, exterior, bearing · header span 3'-0\" · ground snow load 99 psf · wind 999 mph · seismic Z · frost depth not entered"
             + " · building width 99'-0\" · roof live load not entered · under us-ct-2022",
             CodeCheck.ThisOpeningWords(WindowIn(bare), inputs));
+        // A wall that has not been told it is bearing says so; one with no inputs at all has no side, so no form.
+        Sketch notBearing = WithWall(bare, wall => wall with { Bearing = null });
+        Assert.StartsWith("Wall 1, exterior, bearing not said · ", CodeCheck.ThisOpeningWords(WindowIn(notBearing), inputs), StringComparison.Ordinal);
+        Sketch notBearingWall = WithWall(bare, wall => wall with { Bearing = false });
+        Assert.StartsWith("Wall 1, exterior, bearing not said · ", CodeCheck.ThisOpeningWords(WindowIn(notBearingWall), inputs), StringComparison.Ordinal);
+        Sketch noInputs = bare.WithEntity(bare.Find<Box>(WallId)! with { WallInputs = null });
+        Assert.Null(CodeCheck.EnteredInputs(noInputs, WindowIn(noInputs), Ct.Resolve(noInputs.Code), "x"));
+        Assert.StartsWith("Wall 1, exterior, bearing not said · ", CodeCheck.ThisOpeningWords(WindowIn(noInputs), inputs), StringComparison.Ordinal);
         Assert.Throws<ArgumentNullException>(() => CodeCheck.ThisOpeningWords(null!, inputs));
         Assert.Throws<ArgumentNullException>(() => CodeCheck.ThisOpeningWords(WindowIn(bare), null!));
     }

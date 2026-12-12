@@ -437,7 +437,7 @@ public static class CodeCheck
     {
         ArgumentNullException.ThrowIfNull(opening);
         ArgumentNullException.ThrowIfNull(inputs);
-        bool bearing = opening.Wall.Box.WallInputs?.Bearing == true;
+        bool bearing = opening.Wall.Box.WallInputs is { Bearing: true };
         string[] parts =
         [
             $"{opening.Wall.Name}, {SideWords(inputs.Side)}, {(bearing ? "bearing" : "bearing not said")}",
