@@ -804,6 +804,10 @@ and §13:
 6. **Ids:** unit features `ENTR-012…017`, workflow `GUI-ENTR-03`, run under the shipped CT pack on
    the sample wall with everything typed obviously synthetic. The segment lengths shown to the person
    are the wall's solid segments, exactly as the Bracing block lists them.
-7. **Model:** the issue labels this slice for a larger model; it was built on Sonnet 5.5 and every
-   commit's trailer says so.
+7. **Model:** the issue labels this slice for a larger model. Most of it was built on Sonnet 5.5; it
+   was finished on Opus 5.5 (the out-of-scope sentence, the computed-sentence test, the coverage and
+   the mutation checks). Each commit's trailer names the model that made it.
+8. **Mutation-checked:** dropping the tag from `BracingResult.Entered.ToString`, dropping the
+   "nothing moved" guard from `BracingCheck.Check`, and answering with the entered check where
+   napkin has provisions each make a test fail (`tools/scripts/mutate.sh`).
 
