@@ -51,7 +51,7 @@
     }
   },
   "gui": {
-    "workflowsPassed": 123,
+    "workflowsPassed": 125,
     "workflowIds": [
       "CVS-011",
       "CVS-012",
@@ -113,6 +113,8 @@
       "GUI-DRAW-08",
       "GUI-DRAW-09",
       "GUI-DRAW-10",
+      "GUI-ENTR-01",
+      "GUI-ENTR-02",
       "GUI-FURN-01",
       "GUI-FURN-02",
       "GUI-JOIN-01",
