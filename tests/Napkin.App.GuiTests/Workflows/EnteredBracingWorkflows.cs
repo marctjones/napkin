@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Avalonia.Input;
 
 using Napkin.App.GuiTests.Harness;
@@ -13,22 +15,27 @@ namespace Napkin.App.GuiTests.Workflows;
 
 /// <summary>
 /// A bracing check entered by hand (docs/design/manual-code-values.md §3.5, §13 slice D, #249),
-/// driven as a person drives it: open the sample, select the window, read No data under Bracing,
-/// press <b>I have the code: enter this check…</b>, type the two lengths and where they were read,
-/// see the check labelled, change the wall's segments by resizing the window and see the check go
-/// stale, undo. Under the shipped Connecticut pack, which has no bracing provisions. Everything
-/// typed is obviously synthetic, as in <see cref="EnteredRowWorkflows"/>.
+/// driven as a person drives it: open the sample, select the window (its wall's Bracing block shows
+/// with it), read No data, press <b>I have the code: enter this check…</b>, type the two lengths and
+/// where they were read, see the check labelled and announced, widen the window so the wall's
+/// segments change and see the check go stale, said in the panel and the message bar, then undo
+/// twice. Under the shipped Connecticut pack, which has no bracing provisions.
 /// </summary>
+/// <remarks>
+/// Everything typed is obviously synthetic, as in <see cref="EnteredRowWorkflows"/>: the citation
+/// starts <c>SYNTHETIC TEST DATA - NOT CODE VALUES</c>, the lengths are made up and the person is
+/// "A. Person". The sample's wall is 12'-0" with a 3'-0" window in the middle: two 4'-6" segments.
+/// Widening the window by 6" from its own corner leaves 4'-6" and 4'-0".
+/// </remarks>
 public class EnteredBracingWorkflows
 {
     [GuiWorkflow("GUI-ENTR-03")]
-    public void Enter_a_bracing_check_by_hand_see_it_labelled_change_the_walls_segments_and_undo() => GuiWorkflow.Run(app =>
+    public void Enter_a_bracing_check_by_hand_see_it_labelled_widen_the_window_and_undo() => GuiWorkflow.Run(app =>
     {
         MainWindow window = (MainWindow)app.Target;
         EntityId opening = SelectTheWindow(app, window);
-        SelectTheWall(app, window);
         Box WallOf() => Assert.Single(Wall.All(window.CurrentDesign!.Sketch)).Box;
-        app.Expect("under the shipped Connecticut pack, which has no bracing provisions, Bracing says No data and offers the entry", () =>
+        app.Expect("with the window selected, its wall's Bracing says No data under the shipped Connecticut pack and offers the entry", () =>
         {
             Assert.StartsWith(BracingResult.NoData.NoProvisionsExplanation("CT 2022"), window.BracingText, StringComparison.Ordinal);
             Assert.True(window.EnterBracingControl.IsVisible);
@@ -45,13 +52,14 @@ public class EnteredBracingWorkflows
         app.Expect("the form says what it is first, shows this wall and its segments, and Use this check waits for the check", () =>
         {
             Assert.Equal(BracingCheck.EnteredFormIntro, form.IntroLine);
-            Assert.StartsWith("Wall 1, ", form.ThisWallLine, StringComparison.Ordinal);
-            Assert.Contains(" · segments ", form.ThisWallLine, StringComparison.Ordinal);
+            Assert.StartsWith("Wall 1, 12'-0\" long, ", form.ThisWallLine, StringComparison.Ordinal);
+            Assert.Contains(" · segments 4'-6\", 4'-6\" · ", form.ThisWallLine, StringComparison.Ordinal);
             Assert.EndsWith(" · under us-ct-2022", form.ThisWallLine, StringComparison.Ordinal);
             Assert.False(form.UseCheck.IsEnabled);
             Assert.False(string.IsNullOrWhiteSpace(form.NameField.Text));
         });
 
+        // The pointer into Required, the keyboard (Tab) to Provided.
         Type(entry, form, form.RequiredField, "8' 3\"");
         entry.Press(Key.Tab);
         entry.Type("6' 9\"");
@@ -67,7 +75,7 @@ public class EnteredBracingWorkflows
         app.SaveFrame("check-entered");
 
         window.Activate();
-        app.Expect("one step: the check is stored, the form is gone, and the panel carries the tag, both lengths and the shortfall derived", () =>
+        app.Expect("one step: the check is stored, the form is gone, the panel carries the tag, both lengths and the shortfall derived, and the message bar says so", () =>
         {
             EnteredBracing row = WallOf().EnteredBracing!;
             Assert.Equal((Length.FeetInches(8, 3), Length.FeetInches(6, 9), "A. Person"), (row.Required, row.Provided, row.EnteredBy));
@@ -77,21 +85,26 @@ public class EnteredBracingWorkflows
             Assert.True(window.EditBracingControl.IsVisible);
             Assert.True(window.RemoveBracingControl.IsVisible);
             Assert.False(window.EnterBracingControl.IsVisible);
+            Assert.Contains("Wall 1's bracing is now entered by hand: ", window.MessageOnScreen, StringComparison.Ordinal);
             Assert.Equal("A. Person", window.Settings.Current.EnteredBy);
         });
 
-        // A width typed on the wall's own label: its length and so its segment lengths move.
-        app.Click(At(window, Point2.Inches(72, 2)));
+        app.Expect("the window is still the selection, so the width typed next is the window's", () => Assert.Equal(opening, window.Editor.OnlySelected));
         TypeWidth(app, window, opening, "3' 6\"");
-        SelectTheWall(app, window);
-        app.Expect("the wall resized, its segment lengths change and the check no longer applies: No data, the stale sentence names what moved, and the buttons change", () =>
+        string today = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        app.Expect("the window made wider, its wall's segments change and only they: the check no longer applies, said in the panel and the message bar", () =>
         {
+            Assert.Equal(Length.FeetInches(3, 6), window.CurrentDesign!.Sketch.Find<Box>(opening)!.Width);
+            Assert.Equal(Length.Feet(12), WallOf().Width);
             Assert.StartsWith(BracingResult.NoData.NoProvisionsExplanation("CT 2022"), window.BracingText, StringComparison.Ordinal);
-            Assert.Contains("no longer applies: ", window.BracingText, StringComparison.Ordinal);
-            Assert.Contains("the wall's segment lengths moved from 4'-6\", 4'-6\" to 3'-6\"", window.BracingText, StringComparison.Ordinal);
+            Assert.EndsWith(
+                $"The check {EnteredRow.Tag} by A. Person on {today} no longer applies: the wall's segment lengths moved from 4'-6\", 4'-6\" to 4'-6\", 4'-0\". Enter the check again, or remove it.",
+                window.BracingText,
+                StringComparison.Ordinal);
             Assert.True(window.EnterBracingAgainControl.IsVisible);
             Assert.True(window.RemoveBracingControl.IsVisible);
             Assert.False(window.EditBracingControl.IsVisible);
+            Assert.Contains($"Wall 1's bracing: the check {EnteredRow.Tag} no longer applies (the wall's segment lengths 4'-6\", 4'-6\" → 4'-6\", 4'-0\")", window.MessageOnScreen, StringComparison.Ordinal);
         });
 
         app.SaveFrame("stale");
@@ -113,15 +126,4 @@ public class EnteredBracingWorkflows
 
         app.SaveFrame("undone");
     }, packRoots: [Shipped]);
-
-    /// <summary>A click on the wall in the plan, away from the window, and its Bracing block showing.</summary>
-    static void SelectTheWall(AppDriver app, MainWindow window)
-    {
-        app.Click(At(window, Point2.Inches(20, 2)));
-        app.Expect("the wall is selected and its Bracing block is showing", () =>
-        {
-            Assert.Equal(Assert.Single(Wall.All(window.CurrentDesign!.Sketch)).Id, window.Editor.OnlySelected);
-            Assert.True(window.EnterBracingControl.IsVisible || window.EditBracingControl.IsVisible || window.EnterBracingAgainControl.IsVisible);
-        });
-    }
 }

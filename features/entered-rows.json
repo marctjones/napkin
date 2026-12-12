@@ -184,8 +184,8 @@
     {
       "id": "GUI-ENTR-03",
       "area": "ui",
-      "title": "Enter a bracing check by hand, see it labelled, move the wall and undo",
-      "acceptance": "With the sample window in an existing wall under the shipped CT pack, selecting the wall shows Bracing saying No data and offering I have the code: enter this check; the form's Use this check stays disabled until both lengths, the code, table, page and row and name are filled in; entering the check shows ENTERED BY HAND with both lengths and the shortfall derived; resizing the wall shows the stale sentence naming the wall's segment lengths; undo brings the check back and one more undo removes it.",
+      "title": "Enter a bracing check by hand, see it labelled, widen the window and undo",
+      "acceptance": "With the sample window in an existing wall under the shipped CT pack, selecting the window shows its wall's Bracing saying No data and offering I have the code: enter this check; the form shows the wall and its two 4'-6\" segments, and Use this check stays disabled until both lengths, the code, table, page and row and name are filled in; entering the check shows ENTERED BY HAND with both lengths and the shortfall derived, and the message bar says the bracing is now entered by hand; widening the window shows the stale sentence naming only the wall's segment lengths, in the panel and the message bar; undo brings the check back and one more undo removes it.",
       "milestone": "M10",
       "issue": 249,
       "kind": "workflow"
