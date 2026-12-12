@@ -92,6 +92,15 @@
       "kind": "unit"
     },
     {
+      "id": "ENTR-011",
+      "area": "assistant",
+      "title": "The assistant says an entered header row was entered by hand",
+      "acceptance": "The ask prompt carries the sentence that a check marked ENTERED BY HAND is typed from a person's own copy of the code and must be called entered by hand, not computed or checked by napkin; an entered header's check line in the context pack starts with the tag, its result kind is Entered, and the help item it brings is the building.md section on rows entered by hand.",
+      "milestone": "M10",
+      "issue": 248,
+      "kind": "unit"
+    },
+    {
       "id": "GUI-ENTR-01",
       "area": "ui",
       "title": "Enter a header row by hand, see it labelled, resize the window and undo",

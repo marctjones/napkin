@@ -32,6 +32,9 @@ public enum ResultKind
     /// <summary>A header with no table to answer from.</summary>
     NoData,
 
+    /// <summary>A header row a person typed from their own copy of the code (docs/design/manual-code-values.md §9).</summary>
+    Entered,
+
     /// <summary>An opening in a wall marked not bearing, which napkin does not size.</summary>
     NotChecked,
 
@@ -81,6 +84,7 @@ public static partial class HelpSections
         new Dictionary<ResultKind, ImmutableArray<(string Document, string Heading)>>
         {
             [ResultKind.NoData] = [("docs/rules-engine.md", "Data status: no real tables ship"), ("docs/rules-engine.md", "In the app")],
+            [ResultKind.Entered] = [("docs/building.md", "A header row you entered by hand")],
             [ResultKind.InputMissing] = [("docs/rules-engine.md", "In the app")],
             [ResultKind.OutOfScope] = [("docs/building.md", "The code check on an opening"), ("docs/rules-engine.md", "What the engine refuses to do")],
             [ResultKind.Sized] = [("docs/building.md", "The code check on an opening")],
@@ -135,6 +139,7 @@ public static partial class HelpSections
             HeaderResult.OutOfScope => ResultKind.OutOfScope,
             HeaderResult.InputMissing => ResultKind.InputMissing,
             HeaderResult.NoData => ResultKind.NoData,
+            HeaderResult.Entered => ResultKind.Entered,
             _ => ResultKind.NotChecked,
         };
     }

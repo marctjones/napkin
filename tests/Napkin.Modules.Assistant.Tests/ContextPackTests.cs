@@ -276,6 +276,27 @@ public class ContextPackTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-011")]
+    public void An_entered_header_check_line_starts_with_the_tag_and_brings_the_help_on_entered_rows()
+    {
+        Design design = Fixtures.Sample("window-in-existing-wall");
+        Wall wall = Wall.All(design.Sketch)[0];
+        Opening window = Opening.In(design.Sketch, wall)[0];
+
+        // SYNTHETIC TEST DATA - NOT CODE VALUES.
+        EnteredRow row = new("Test Code 2099", "Table ZZ-1", "p. 1, row 1", null, "A. Person", new DateOnly(2026, 9, 27), "us-zz", ValueList<string>.Empty);
+        HeaderResult.Entered entered = new(new MemberSpec(2, "2x8"), 1, 2, row);
+        ContextChecks checks = new(ContextChecks.None.Code, [new OpeningCheck(window, entered)], [], []);
+
+        ContextPack pack = ContextPack.For(design, [window.Id], checks, [], "zzzz");
+
+        string line = Assert.Single(pack.Items, item => item.Kind == ContextKind.Check).Text;
+        Assert.StartsWith("Header check, Window 1: " + EnteredRow.Tag, line, StringComparison.Ordinal);
+        Assert.Contains("2x8", line, StringComparison.Ordinal);
+        Assert.Contains(pack.Items, item => item.Kind == ContextKind.Help && item.Text.StartsWith("Help, docs/building.md \"A header row you entered by hand\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
     [Trait("Feature", "AST-001")]
     public void Every_check_is_its_results_own_text_the_selections_first_and_picks_its_help()
     {
