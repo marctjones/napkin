@@ -247,6 +247,7 @@ public partial class MainWindow
         _codeWindow?.ShowDesign(CurrentDesign);
         _siteWindow?.ShowDesign(CurrentDesign);
         _enteredWindow?.Refresh();
+        _enteredBracingWindow?.Refresh();
         if (PropertiesPanel.IsVisible && Editor.OnlySelectedBox is { } selected)
         {
             ShowFraming(selected);

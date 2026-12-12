@@ -361,6 +361,19 @@ public static class BracingCheck
         };
     }
 
+    /// <summary>
+    /// A wall line's check in plain words: <see cref="Words(BracingResult)"/>, and under a stale or
+    /// superseded entered check the sentence that says so (manual-code-values §6.4, §5.2).
+    /// </summary>
+    public static CheckWords Words(WallBracingCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        CheckWords words = Words(check.Result);
+        return check.Stale is { } stale ? words with { Headline = $"{words.Headline} {StaleText(stale)}" }
+            : check.Superseded is { } row ? words with { Headline = $"{words.Headline} {SupersededText(row)}" }
+            : words;
+    }
+
     /// <summary>A short form for a list or the message bar.</summary>
     public static string Short(BracingResult result) => result switch
     {

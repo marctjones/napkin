@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="640"
+        x:Class="Napkin.App.EnteredBracingWindow"
+        Title="Enter a bracing check"
+        Icon="/Assets/napkin-256.png"
+        Width="560" Height="640"
+        MinWidth="380" MinHeight="420">
+
+    <!--
+        One bracing check a person worked out from their own copy of the code, for one wall
+        (docs/design/manual-code-values.md §3.5, issue #249): two typed lengths, the braced length the
+        code requires as they work it out and the braced length they count as provided, and where they
+        read it. napkin compares the two and computes neither. Not modal, like EnteredHeaderWindow.
+    -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="14" Spacing="6">
+            <TextBlock Name="IntroText" FontSize="11" TextWrapping="Wrap" AutomationProperties.Name="What this form does" />
+
+            <TextBlock Text="This wall" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <TextBlock Name="WallText" FontSize="11" TextWrapping="Wrap" AutomationProperties.Name="This wall" />
+            <TextBlock Name="SiteNote" FontSize="10" Opacity="0.8" TextWrapping="Wrap" />
+
+            <TextBlock Text="The two lengths" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Text="Braced length required" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="0" Grid.Column="1" Name="RequiredBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Braced length required"
+                         PlaceholderText="as you work it out, e.g. 6'-6&quot;" />
+                <TextBlock Grid.Row="1" Text="Braced length provided" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="ProvidedBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Braced length provided"
+                         PlaceholderText="as you count it, e.g. 8'-0&quot;" />
+            </Grid>
+
+            <TextBlock Text="Where you read it" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Text="Code and edition" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="0" Grid.Column="1" Name="CodeBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Code and edition"
+                         PlaceholderText="2021 IRC as adopted by CT 2022" />
+                <TextBlock Grid.Row="1" Text="Section or table" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="TableBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Section or table"
+                         PlaceholderText="as printed" />
+                <TextBlock Grid.Row="2" Text="Page and row" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="2" Grid.Column="1" Name="LocationBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Page and row"
+                         PlaceholderText="as printed" />
+                <TextBlock Grid.Row="3" Text="Notes (optional)" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <TextBox Grid.Row="3" Grid.Column="1" Name="NotesBox" FontSize="12" Margin="0,0,0,4" AutomationProperties.Name="Notes"
+                         PlaceholderText="the factors you applied, how you counted the panels" />
+            </Grid>
+
+            <TextBlock Text="Entered by" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <TextBox Name="NameBox" FontSize="12" AutomationProperties.Name="Entered by" />
+            <TextBlock Name="NameNote" FontSize="10" Opacity="0.8" TextWrapping="Wrap" />
+
+            <TextBlock Name="ErrorText" FontSize="11" TextWrapping="Wrap" IsVisible="False"
+                       Foreground="{DynamicResource SystemErrorTextColor}" AutomationProperties.Name="Why the check was not entered" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                <Button Name="UseButton" Content="Use this check" FontSize="12" IsEnabled="False" Click="OnUseClicked"
+                        AutomationProperties.Name="Use this check"
+                        ToolTip.Tip="Enabled once both lengths, the code, the section or table, the page and row, and your name are all filled in." />
+                <Button Name="CancelButton" Content="Cancel" FontSize="12" Click="OnCancelClicked" AutomationProperties.Name="Cancel" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

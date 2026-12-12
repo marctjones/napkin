@@ -31,7 +31,24 @@ public partial class MainWindow
     bool _fillingSupports;
     CodeWindow? _codeWindow;
     EnteredHeaderWindow? _enteredWindow;
+    EnteredBracingWindow? _enteredBracingWindow;
     EntityId? _checkedOpening;
+    EntityId? _checkedWall;
+
+    /// <summary>The entry form for a bracing check, when open (manual-code-values §3.5, #249).</summary>
+    public EnteredBracingWindow? EnteredBracingForm => _enteredBracingWindow;
+
+    /// <summary><b>I have the code: enter this check…</b>, under a No data bracing check.</summary>
+    public Button EnterBracingControl => EnterBracingButton;
+
+    /// <summary><b>Enter the check again…</b>, under a stale entered bracing check.</summary>
+    public Button EnterBracingAgainControl => EnterBracingAgainButton;
+
+    /// <summary><b>Edit check…</b>, under a live entered bracing check.</summary>
+    public Button EditBracingControl => EditBracingButton;
+
+    /// <summary><b>Remove check</b>, under any entered bracing check.</summary>
+    public Button RemoveBracingControl => RemoveBracingButton;
 
     /// <summary>The entry form for a header row, when open (manual-code-values, #247).</summary>
     public EnteredHeaderWindow? EnteredForm => _enteredWindow;
@@ -220,6 +237,60 @@ public partial class MainWindow
         form.Show(this);
         form.Activate();
         return form;
+    }
+
+    void OnEnterBracingClicked(object? sender, RoutedEventArgs e) => OpenEnteredBracingForm(EnteredFormMode.Enter);
+
+    void OnEnterBracingAgainClicked(object? sender, RoutedEventArgs e) => OpenEnteredBracingForm(EnteredFormMode.EnterAgain);
+
+    void OnEditBracingClicked(object? sender, RoutedEventArgs e) => OpenEnteredBracingForm(EnteredFormMode.Edit);
+
+    void OnRemoveBracingClicked(object? sender, RoutedEventArgs e) => RemoveEnteredBracing();
+
+    /// <summary>Opens the form for a bracing check for the wall the Bracing block is showing, or replaces the open one.</summary>
+    public EnteredBracingWindow? OpenEnteredBracingForm(EnteredFormMode mode)
+    {
+        if (_checkedWall is not { } wall)
+        {
+            return null;
+        }
+
+        _enteredBracingWindow?.Close();
+        _enteredBracingWindow = new EnteredBracingWindow
+        {
+            Live = () => (Editor.Sketch, Packs),
+            Apply = (request, what) => Editor.Apply(request, what) is Succeeded,
+            RememberName = name => Settings.Update(settings => settings with { EnteredBy = name }),
+            DefaultName = Settings.Current.EnteredBy ?? Environment.UserName,
+        };
+        EnteredBracingWindow form = _enteredBracingWindow;
+        form.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_enteredBracingWindow, form))
+            {
+                _enteredBracingWindow = null;
+            }
+        };
+        if (!form.Open(wall, mode))
+        {
+            _enteredBracingWindow = null;
+            return null;
+        }
+
+        form.Show(this);
+        form.Activate();
+        return form;
+    }
+
+    /// <summary>Removes the entered bracing check from the wall the Bracing block is showing; one undo step.</summary>
+    public void RemoveEnteredBracing()
+    {
+        if (_checkedWall is not { } id || Editor.Sketch.Find(id) is not Box { EnteredBracing: not null } box)
+        {
+            return;
+        }
+
+        Editor.Apply(new SetEnteredBracing(id, null), $"Removed the bracing check entered by hand for {new Wall(box).Name}");
     }
 
     /// <summary>Removes the entered header row from the opening the Code check block is showing; one undo step.</summary>
@@ -431,8 +502,16 @@ public partial class MainWindow
         WallLine line = WallLine.Of(Editor.Sketch, wall);
         CodeResolution code = Packs.Resolve(Editor.Sketch.Code);
         ImmutableArray<BracingMethod> methods = BracingCheck.Methods(code.Pack);
-        BracingResult result = BracingCheck.For(Editor.Sketch, line, code);
+        WallBracingCheck check = BracingCheck.Check(Editor.Sketch, line, code);
+        BracingResult result = check.Result;
         BracingFields.IsVisible = true;
+        _checkedWall = wall.Id;
+        CodeCheck.EnteredOffer offer = BracingCheck.OfferFor(check);
+        EnterBracingButton.IsVisible = offer == CodeCheck.EnteredOffer.Enter;
+        EnterBracingAgainButton.IsVisible = offer == CodeCheck.EnteredOffer.EnterAgainOrRemove;
+        EditBracingButton.IsVisible = offer == CodeCheck.EnteredOffer.EditOrRemove;
+        RemoveBracingButton.IsVisible = offer is CodeCheck.EnteredOffer.EditOrRemove or CodeCheck.EnteredOffer.EnterAgainOrRemove or CodeCheck.EnteredOffer.RemoveOnly;
+        EnteredBracingButtons.IsVisible = offer != CodeCheck.EnteredOffer.None;
         string tip = methods.IsEmpty
             ? code.Pack is null
                 ? $"No code selected: choose one under {CodeCheck.WhereToChoose} first."
@@ -495,7 +574,7 @@ public partial class MainWindow
             _fillingBracing = false;
         }
 
-        CheckWords words = BracingCheck.Words(result);
+        CheckWords words = BracingCheck.Words(check);
         BracingHeadline.Text = line.Segments.IsEmpty ? $"{words.Headline} ({wall.Name} has no solid segment to brace.)" : words.Headline;
         BracingHeadline.Foreground = result is BracingResult.Fails or BracingResult.OutOfScope
             ? this.FindResource("SystemErrorTextColor") is Avalonia.Media.Color error ? new Avalonia.Media.SolidColorBrush(error) : null
