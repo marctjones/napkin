@@ -209,6 +209,23 @@ public class EnteredBracingCheckTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-013")]
+    public void A_site_length_is_compared_as_a_value_entered_on_both_sides_on_neither_or_on_one()
+    {
+        // Entered when the check was typed and now, and equal: live. Both entered but different: stale, naming it.
+        Sketch both = WithRow(Fixture(), row => row with { For = row.For with { FrostDepth = Length.Inches(36) } }) with { Site = Fixture().Site with { FrostDepth = Length.Inches(36) } };
+        Assert.IsType<BracingResult.Entered>(Check(both).Result);
+        Sketch deeper = both with { Site = both.Site with { FrostDepth = Length.Inches(42) } };
+        Assert.Equal([new MovedInput("frostDepth", "3'-0\"", "3'-6\"")], Check(deeper).Stale!.Moved);
+
+        // Not entered then or now: live. Entered when the check was typed, not entered now: stale.
+        Sketch neither = WithRow(Fixture(), row => row with { For = row.For with { BuildingWidth = null } }) with { Site = Fixture().Site with { BuildingWidth = null } };
+        Assert.IsType<BracingResult.Entered>(Check(neither).Result);
+        Sketch unsaid = Fixture() with { Site = Fixture().Site with { BuildingWidth = null } };
+        Assert.Equal([new MovedInput("buildingWidth", "99'-0\"", "not entered")], Check(unsaid).Stale!.Moved);
+    }
+
+    [Fact]
     [Trait("Feature", "ENTR-014")]
     public void Under_a_pack_with_bracing_provisions_napkins_own_answer_stands_and_the_check_is_superseded_never_entered()
     {
@@ -284,6 +301,11 @@ public class EnteredBracingCheckTests
         Assert.Equal(
             "Wall 1, 12'-0\" long, 8'-0\" high · segments 4'-6\", 4'-6\" · ground snow load 99 psf · wind 999 mph · seismic Z · frost depth not entered · building width 99'-0\" · roof live load not entered · under us-ct-2022",
             BracingCheck.ThisWallWords(none.Wall, inputs));
+
+        // A wall with no solid segment (an opening the whole length of it), and no seismic category entered.
+        Assert.Equal(
+            "Wall 1, 12'-0\" long, 8'-0\" high · segments none · ground snow load 99 psf · wind 999 mph · seismic not entered · frost depth not entered · building width 99'-0\" · roof live load not entered · under us-ct-2022",
+            BracingCheck.ThisWallWords(none.Wall, inputs with { SegmentLengths = [], SeismicDesignCategory = null }));
     }
 
     [Fact]
@@ -311,9 +333,27 @@ public class EnteredBracingCheckTests
         Assert.Equal(
             ["Wall 1's entered bracing check changed: " + BracingCheck.Short(entered.Result) + " → " + BracingCheck.Short(edited.Result) + "."],
             BracingCheck.Changes([entered], [edited]));
-        string superseding = Assert.Single(BracingCheck.Changes([entered], [superseded]));
-        Assert.Contains("ENTERED BY HAND", superseding, StringComparison.Ordinal);
-        Assert.True(BracingCheck.Report([entered], [superseded]).Changes[0].Kind is BracingChangeKind.EnteredToComputed or BracingChangeKind.EnteredToOutOfScope);
+        // Napkin's own provisions arrive. At the fixture's 999 mph they say the wall line is beyond them:
+        // flagged, and the entered check superseded. "get it engineered" is said once, by Short.
+        Assert.IsType<BracingResult.OutOfScope>(superseded.Result);
+        BracingRecomputeReport beyond = BracingCheck.Report([entered], [superseded]);
+        Assert.Equal(BracingChangeKind.EnteredToOutOfScope, Assert.Single(beyond.Changes).Kind);
+        Assert.Single(beyond.NewlyFlagged);
+        string beyondSaid = Assert.Single(BracingCheck.Changes([entered], [superseded]));
+        Assert.Equal(
+            $"Wall 1's bracing is now {BracingCheck.Short(superseded.Result)}. The check ENTERED BY HAND is superseded by napkin's own provisions; remove it.",
+            beyondSaid);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(beyondSaid, "get it engineered"));
+
+        // Within them (90 mph), napkin works the line out itself: no method is chosen on either segment, so it is short.
+        Sketch inRange = onBrace with { Site = onBrace.Site with { UltimateWindSpeedMph = 90 } };
+        WallBracingCheck computed = Check(inRange, CtAndBrace);
+        Assert.IsType<BracingResult.Fails>(computed.Result);
+        Assert.Equal(Row(Fixture()), computed.Superseded);
+        Assert.Equal(BracingChangeKind.EnteredToComputed, Assert.Single(BracingCheck.Report([entered], [computed]).Changes).Kind);
+        Assert.Equal(
+            [$"Wall 1's bracing is now checked by napkin: {BracingCheck.Short(computed.Result)} — instead of the check ENTERED BY HAND. Remove the entered check."],
+            BracingCheck.Changes([entered], [computed]));
 
         // Flagged and lost counts reach the status line.
         Assert.Contains(

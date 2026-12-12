@@ -455,9 +455,9 @@ public static class BracingCheck
         string wall = after.Wall.Name;
         return change.Kind switch
         {
+            // Short already ends "get it engineered", as the plain ToOutOfScope sentence relies on.
             BracingChangeKind.EnteredToOutOfScope =>
-                $"{wall}'s bracing is now {Short(change.After)} under napkin's own provisions: get it engineered. "
-                + $"The check {EnteredRow.Tag} is superseded; remove it.",
+                $"{wall}'s bracing is now {Short(change.After)}. The check {EnteredRow.Tag} is superseded by napkin's own provisions; remove it.",
             BracingChangeKind.EnteredToNoAnswer => after.Stale is { } stale
                 ? $"{wall}'s bracing: the check {EnteredRow.Tag} no longer applies ({string.Join("; ", stale.Moved.Select(m => $"{CodeCheck.Input(m.Input)} {m.Was} → {m.Now}"))}); {Short(change.After)}."
                 : $"{wall}'s bracing: the check {EnteredRow.Tag} was removed; {Short(change.After)}.",
