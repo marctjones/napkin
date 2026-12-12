@@ -53,7 +53,7 @@ public class EnteredHeaderCheckTests
         string text = File.ReadAllText(FixturePath);
         Assert.Equal(text, SceneWriter.WriteToText(Fixture()));
         Assert.StartsWith("SYNTHETIC TEST DATA - NOT CODE VALUES", Row(Fixture()).Citation.Code, StringComparison.Ordinal);
-        Assert.IsType<Refused>(SceneReader.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text.Replace("\"formatVersion\": 17", "\"formatVersion\": 16", StringComparison.Ordinal)))));
+        Assert.IsType<Refused>(SceneReader.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text.Replace("\"formatVersion\": 18", "\"formatVersion\": 16", StringComparison.Ordinal)))));
     }
 
     [Fact]

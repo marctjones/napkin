@@ -1,5 +1,5 @@
 {
-  "formatVersion": 17,
+  "formatVersion": 18,
   "units": {
     "length": "inch/1024",
     "angle": "arcsecond"
@@ -42,7 +42,8 @@
         "bracing": null,
         "side": "exterior",
         "bearing": true,
-        "header": null
+        "header": null,
+        "enteredBracing": null
       },
       "room": null,
       "deck": null,

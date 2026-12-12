@@ -208,14 +208,23 @@ public enum BracingChangeKind
     /// <summary>Passed or fell short; now out of scope. Flagged: the method no longer covers the line.</summary>
     ToOutOfScope,
 
+    /// <summary>Was a check entered by hand; napkin's own provisions now say it is out of scope (manual-code-values §6.3). Flagged.</summary>
+    EnteredToOutOfScope,
+
     /// <summary>Had a result (pass, short, or out of scope); now there is no answer: it can no longer be computed.</summary>
     ToNoAnswer,
+
+    /// <summary>Was a check entered by hand; it no longer applies, so there is no answer.</summary>
+    EnteredToNoAnswer,
 
     /// <summary>Still short, by a different amount or under a different section.</summary>
     FailChanged,
 
     /// <summary>Still passes, with different lengths.</summary>
     PassChanged,
+
+    /// <summary>Still a check entered by hand, edited.</summary>
+    EnteredChanged,
 
     /// <summary>Still out of scope, for a different reason or limit.</summary>
     OutOfScopeChanged,
@@ -226,29 +235,20 @@ public enum BracingChangeKind
     /// <summary>Was out of scope or had no answer; now passes.</summary>
     ToPass,
 
+    /// <summary>Was a check entered by hand; napkin's own provisions now pass or fail it.</summary>
+    EnteredToComputed,
+
     /// <summary>Had no answer; now out of scope.</summary>
     NoAnswerToOutOfScope,
+
+    /// <summary>Is now a check entered by hand: entered, or applies again.</summary>
+    ToEntered,
 
     /// <summary>Still no answer, for a different reason.</summary>
     NoAnswerChanged,
 
     /// <summary>Same verdict and lengths; only the citation or working differs (another pack, a revision).</summary>
     CitationOnly,
-
-    /// <summary>Was a check entered by hand; napkin's own provisions now say it is out of scope (manual-code-values §6.3). Flagged.</summary>
-    EnteredToOutOfScope,
-
-    /// <summary>Was a check entered by hand; it no longer applies, so there is no answer.</summary>
-    EnteredToNoAnswer,
-
-    /// <summary>Was a check entered by hand; napkin's own provisions now pass or fail it.</summary>
-    EnteredToComputed,
-
-    /// <summary>Still a check entered by hand, edited.</summary>
-    EnteredChanged,
-
-    /// <summary>Is now a check entered by hand: entered, or applies again.</summary>
-    ToEntered,
 }
 
 /// <summary>One wall line whose bracing result differs.</summary>

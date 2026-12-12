@@ -387,6 +387,21 @@ public static class SamplesCommand
 
                 break;
 
+            case 18:
+                // A bracing check entered by hand (docs/design/manual-code-values.md §3.5): a wall
+                // that has inputs now also says it has no entered check. No sample has one, and
+                // none ever may (§11): a sample is shipped, and a real-looking check in one would
+                // be napkin shipping a code value.
+                foreach (JsonNode? entity in Entities(root))
+                {
+                    if (entity?["wall"] is JsonObject wall)
+                    {
+                        EnsureNull(wall, "enteredBracing");
+                    }
+                }
+
+                break;
+
             default:
                 throw new InvalidOperationException($"samples restamp does not know what format version {version} added.");
         }

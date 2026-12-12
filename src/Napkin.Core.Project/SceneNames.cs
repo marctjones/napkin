@@ -138,6 +138,14 @@ internal static class SceneNames
     internal const string EnteredOn = "enteredOn";
     internal const string EnteredFor = "for";
     internal const string EnteredSpan = "span";
+
+    // A wall's bracing check entered by hand (format version 18, manual-code-values §3.5).
+    internal const string EnteredBracing = "enteredBracing";
+    internal const string EnteredRequired = "required";
+    internal const string EnteredProvided = "provided";
+    internal const string EnteredWallLength = "wallLength";
+    internal const string EnteredWallHeight = "wallHeight";
+    internal const string EnteredSegments = "segments";
     internal const string SiteSoilBearing = "soilBearing";
     internal const string BoundaryType = "boundary";
     internal const string Courses = "courses";

@@ -12,7 +12,25 @@ public sealed record WallBracingCheck(WallLine Line, BracingResult Result)
 {
     /// <summary>The wall.</summary>
     public Wall Wall => Line.Wall;
+
+    /// <summary>
+    /// The check a person entered for this wall that no longer applies, and which of its inputs
+    /// moved (docs/design/manual-code-values.md §6.4); null when there is none. The result beside it
+    /// is the engine's own: a stale check never shows a number.
+    /// </summary>
+    public StaleBracing? Stale { get; init; }
+
+    /// <summary>
+    /// The check a person entered for this wall, now that napkin's own provisions answer it (§5.2):
+    /// the result beside it is napkin's, never the check's. Null when there is none.
+    /// </summary>
+    public EnteredBracing? Superseded { get; init; }
 }
+
+/// <summary>An entered bracing check that no longer applies, and what moved since it was entered (manual-code-values §6.4).</summary>
+/// <param name="Row">The check.</param>
+/// <param name="Moved">Each input that differs from what the check was entered for, in the order §6.1 lists them.</param>
+public sealed record StaleBracing(EnteredBracing Row, ValueList<MovedInput> Moved);
 
 /// <summary>
 /// The wall-bracing check (issue #39, docs/building.md): every wall line checked by the rules
@@ -27,8 +45,209 @@ public static class BracingCheck
         ArgumentNullException.ThrowIfNull(sketch);
         ArgumentNullException.ThrowIfNull(packs);
         CodeResolution code = packs.Resolve(sketch.Code);
-        return [.. WallLine.All(sketch).Select(line => new WallBracingCheck(line, For(sketch, line, code)))];
+        return [.. WallLine.All(sketch).Select(line => Check(sketch, line, code))];
     }
+
+    /// <summary>
+    /// One wall line's check: the engine's own answer, or a bracing check a person entered by hand
+    /// (manual-code-values §3.5, §5.1). An entered check is consulted only where napkin has nothing —
+    /// a pack chosen with no bracing provisions — and only while every input it was entered for is
+    /// exactly the live one. Wherever provisions exist, napkin's answer stands and the check is
+    /// superseded (§5.2); it is never an override (§5.3).
+    /// </summary>
+    public static WallBracingCheck Check(Sketch sketch, WallLine line, CodeResolution code)
+    {
+        ArgumentNullException.ThrowIfNull(sketch);
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(code);
+        BracingResult engine = For(sketch, line, code);
+        if (line.Wall.Box.EnteredBracing is not { } row)
+        {
+            return new WallBracingCheck(line, engine);
+        }
+
+        ValueList<MovedInput> moved = Moved(sketch, line, code, row);
+        return engine switch
+        {
+            BracingResult.NoData { Reason: BracingNoDataReason.NoBracingProvisions } when moved.Count == 0 => new WallBracingCheck(line, Entered(row)),
+            BracingResult.NoData => new WallBracingCheck(line, engine) { Stale = new StaleBracing(row, moved) },
+
+            // Passes, Fails, OutOfScope, or InputMissing for the provisions' own input: each means
+            // napkin has provisions for this code.
+            _ => new WallBracingCheck(line, engine) { Superseded = row },
+        };
+    }
+
+    /// <summary>What the Bracing block offers a person to do about an entered check (manual-code-values §5.1, §6.4).</summary>
+    public static CodeCheck.EnteredOffer OfferFor(WallBracingCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        if (check.Wall.Box.EnteredBracing is null)
+        {
+            return check.Result is BracingResult.NoData { Reason: BracingNoDataReason.NoBracingProvisions } ? CodeCheck.EnteredOffer.Enter : CodeCheck.EnteredOffer.None;
+        }
+
+        return check.Result is BracingResult.Entered ? CodeCheck.EnteredOffer.EditOrRemove
+            : check.Stale is not null ? CodeCheck.EnteredOffer.EnterAgainOrRemove
+            : CodeCheck.EnteredOffer.RemoveOnly;
+    }
+
+    /// <summary>
+    /// The inputs a check typed now would be entered for: the same live values <see cref="Moved"/>
+    /// compares, so a check built from them is live the moment it is saved. Null when there is no pack.
+    /// </summary>
+    /// <param name="sketch">The design.</param>
+    /// <param name="line">The wall line the check is for.</param>
+    /// <param name="code">The project's resolved code.</param>
+    public static EnteredBracingInputs? EnteredInputs(Sketch sketch, WallLine line, CodeResolution code)
+    {
+        ArgumentNullException.ThrowIfNull(sketch);
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(code);
+        if (code.Pack is not { } pack)
+        {
+            return null;
+        }
+
+        SiteValues site = sketch.Site;
+        return new EnteredBracingInputs(
+            pack.Manifest.Id,
+            line.Wall.Length,
+            line.Wall.Height,
+            [.. line.Segments.Select(segment => segment.Length)],
+            site.GroundSnowLoadPsf,
+            site.UltimateWindSpeedMph,
+            site.SeismicDesignCategory,
+            site.FrostDepth,
+            site.BuildingWidth,
+            site.RoofLiveLoadPsf);
+    }
+
+    /// <summary>
+    /// The form's read-only "This wall" text: the wall, its length and height, each segment's
+    /// length, the six site values as entered or "not entered", and the pack.
+    /// </summary>
+    public static string ThisWallWords(Wall wall, EnteredBracingInputs inputs)
+    {
+        ArgumentNullException.ThrowIfNull(wall);
+        ArgumentNullException.ThrowIfNull(inputs);
+        string[] parts =
+        [
+            $"{wall.Name}, {CodeCheck.LengthWords(inputs.WallLength)} long, {CodeCheck.LengthWords(inputs.WallHeight)} high",
+            $"segments {SegmentWords(inputs.SegmentLengths)}",
+            $"ground snow load {CodeCheck.Psf(inputs.GroundSnowLoadPsf)}",
+            $"wind {CodeCheck.Mph(inputs.UltimateWindSpeedMph)}",
+            $"seismic {inputs.SeismicDesignCategory ?? CodeCheck.NotEnteredWords}",
+            $"frost depth {CodeCheck.LengthWords(inputs.FrostDepth)}",
+            $"building width {CodeCheck.LengthWords(inputs.BuildingWidth)}",
+            $"roof live load {CodeCheck.Psf(inputs.RoofLiveLoadPsf)}",
+            $"under {inputs.Pack}",
+        ];
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>The fixed text at the top of the bracing entry form (manual-code-values "How to use it", §3.5).</summary>
+    public const string EnteredFormIntro =
+        "You are typing two lengths from your own copy of the code into this project: the braced length the code requires of this wall, "
+        + "as you work it out, and the braced length this wall provides, as you count it. napkin works out neither; it only compares the two. "
+        + "napkin will use them for this wall only, label them " + EnteredRow.Tag + " wherever they appear, and stop using them the moment "
+        + "the wall, an opening in it, the site values or the adopted code change. napkin does not check them. Apply your state's amendments yourself.";
+
+    /// <summary>What the form says about the lengths it records (§2.1): as they are, including "not entered".</summary>
+    public const string EnteredFormSiteNote =
+        "The wall's lengths and the site values are recorded as they are, including any not entered; a change to one of them, even one now entered, makes the check stop applying.";
+
+    /// <summary>
+    /// The sentence under a stale bracing check: "The check ENTERED BY HAND by A. Person on 2026-09-27
+    /// no longer applies: the wall's segment lengths moved from … to …. Enter the check again, or remove it."
+    /// </summary>
+    public static string StaleText(StaleBracing stale)
+    {
+        ArgumentNullException.ThrowIfNull(stale);
+        return $"The check {EnteredRow.Tag} by {By(stale.Row)} no longer applies: {string.Join("; ", stale.Moved)}. Enter the check again, or remove it.";
+    }
+
+    /// <summary>
+    /// "napkin now answers this from its own provisions. The check ENTERED BY HAND by A. Person on
+    /// 2026-09-27 said braced 10'-0" of 6'-6" required; remove it." (§5.2).
+    /// </summary>
+    public static string SupersededText(EnteredBracing row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return $"napkin now answers this from its own provisions. The check {EnteredRow.Tag} by {By(row)} said "
+               + $"braced {Show(row.Provided)} of {Show(row.Required)} required; remove it.";
+    }
+
+    private static string By(EnteredBracing row) => $"{row.EnteredBy} on {row.EnteredOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}";
+
+    private static BracingResult.Entered Entered(EnteredBracing row)
+        => new(
+            row.Required,
+            row.Provided,
+            new EnteredRow(
+                row.Citation.Code,
+                row.Citation.Table,
+                row.Citation.Location,
+                row.Citation.Notes,
+                row.EnteredBy,
+                row.EnteredOn,
+                row.For.Pack,
+                new ValueList<string>([.. Recorded(row.For).Select(input => $"{CodeCheck.Input(input.Name)}: {input.Words}")])));
+
+    /// <summary>
+    /// Every input an entered check records, with what it was, in the order §6.1 lists them: the
+    /// pack, the wall's length and height, its segment lengths and the six site values.
+    /// </summary>
+    private static IEnumerable<(string Name, string Words)> Recorded(EnteredBracingInputs was)
+    {
+        yield return ("pack", $"pack {was.Pack}");
+        yield return ("wallLength", CodeCheck.LengthWords(was.WallLength));
+        yield return ("wallHeight", CodeCheck.LengthWords(was.WallHeight));
+        yield return ("segmentLengths", SegmentWords(was.SegmentLengths));
+        yield return ("groundSnowLoad", CodeCheck.Psf(was.GroundSnowLoadPsf));
+        yield return ("ultimateWindSpeed", CodeCheck.Mph(was.UltimateWindSpeedMph));
+        yield return ("seismicDesignCategory", was.SeismicDesignCategory ?? CodeCheck.NotEnteredWords);
+        yield return ("frostDepth", CodeCheck.LengthWords(was.FrostDepth));
+        yield return ("buildingWidth", CodeCheck.LengthWords(was.BuildingWidth));
+        yield return ("roofLiveLoad", CodeCheck.Psf(was.RoofLiveLoadPsf));
+    }
+
+    /// <summary>
+    /// Which of a check's recorded inputs differ from the live ones, compared exactly, field by field
+    /// (§6.1): another pack, a changed wall, an opening added or moved (the segment lengths), a site
+    /// value going from not entered to entered.
+    /// </summary>
+    private static ValueList<MovedInput> Moved(Sketch sketch, WallLine line, CodeResolution code, EnteredBracing row)
+    {
+        SiteValues site = sketch.Site;
+        EnteredBracingInputs was = row.For;
+        ImmutableArray<Length> segments = [.. line.Segments.Select(segment => segment.Length)];
+
+        // Compared as values, never as their words: a length 1/1024″ off still moved.
+        (bool Same, string Now)[] live =
+        [
+            (code.Pack?.Manifest.Id == was.Pack, code.Pack is { } pack ? $"pack {pack.Manifest.Id}" : "no code"),
+            (line.Wall.Length == was.WallLength, CodeCheck.LengthWords(line.Wall.Length)),
+            (line.Wall.Height == was.WallHeight, CodeCheck.LengthWords(line.Wall.Height)),
+            (segments.SequenceEqual(was.SegmentLengths), SegmentWords(segments)),
+            (site.GroundSnowLoadPsf == was.GroundSnowLoadPsf, CodeCheck.Psf(site.GroundSnowLoadPsf)),
+            (site.UltimateWindSpeedMph == was.UltimateWindSpeedMph, CodeCheck.Mph(site.UltimateWindSpeedMph)),
+            (site.SeismicDesignCategory == was.SeismicDesignCategory, site.SeismicDesignCategory ?? CodeCheck.NotEnteredWords),
+            (site.FrostDepth == was.FrostDepth, CodeCheck.LengthWords(site.FrostDepth)),
+            (site.BuildingWidth == was.BuildingWidth, CodeCheck.LengthWords(site.BuildingWidth)),
+            (site.RoofLiveLoadPsf == was.RoofLiveLoadPsf, CodeCheck.Psf(site.RoofLiveLoadPsf)),
+        ];
+
+        return new ValueList<MovedInput>(
+        [
+            .. Recorded(was).Zip(live)
+                .Where(pair => !pair.Second.Same)
+                .Select(pair => new MovedInput(pair.First.Name, pair.First.Words, pair.Second.Now)),
+        ]);
+    }
+
+    private static string SegmentWords(ImmutableArray<Length> lengths)
+        => lengths.IsEmpty ? "none" : string.Join(", ", lengths.Select(length => CodeCheck.LengthWords(length)));
 
     /// <summary>One wall line's result under a resolved code.</summary>
     public static BracingResult For(Sketch sketch, WallLine line, CodeResolution code)
@@ -131,6 +350,13 @@ public static class BracingCheck
                 $"Section {m.Section}, {m.Code}",
                 string.Empty,
                 string.Empty),
+            BracingResult.Entered e => new CheckWords(
+                $"{EnteredRow.Tag} — " + (e.Meets ? PassesText(e.Provided, e.Required, e.Entry.Table) : FailsText(e.Provided, e.Required, e.Shortfall, e.Entry.Table)),
+                e.Entry.ToString(),
+                string.Join("\n", e.Entry.Inputs.Select(input => $"Entered for {input}").Concat(e.Entry.Notes is { } notes ? [$"Notes: {notes}"] : [])),
+                string.Empty),
+
+            // Only NoData is left: the union is closed at six (the reflection test holds it there).
             _ => NoDataWords((BracingResult.NoData)result),
         };
     }
@@ -142,6 +368,9 @@ public static class BracingCheck
         BracingResult.Fails f => ShortFails(f.Provided, f.Required, f.Shortfall, f.Citation.Table),
         BracingResult.OutOfScope o => $"beyond Section {o.Limit.Table}: get it engineered",
         BracingResult.InputMissing m => $"not checked: {Named(m.Inputs)} not entered",
+        BracingResult.Entered e => $"{EnteredRow.Tag} — braced {Show(e.Provided)} of {Show(e.Required)} required, "
+                                   + (e.Meets ? "meets it" : $"SHORT by {Show(e.Shortfall)}")
+                                   + $" ({e.Entry.EnteredBy}, {e.Entry.Code} {e.Entry.Table} {e.Entry.Location}; not napkin's data)",
         _ => "no data to check it against",
     };
 
@@ -150,7 +379,7 @@ public static class BracingCheck
     /// first (design §7.3). Walls added or removed between the two are not changes of a result.
     /// </summary>
     public static ImmutableArray<string> Changes(IReadOnlyList<WallBracingCheck> before, IReadOnlyList<WallBracingCheck> after)
-        => [.. Report(before, after).Changes.Where(Announced).Select(change => Sentence(Name(after, change.Element), change))];
+        => [.. Report(before, after).Changes.Where(Announced).Select(change => Sentence(after.First(c => c.Wall.Id == change.Element), change))];
 
     /// <summary>The engine's diff over the walls present both before and after.</summary>
     public static BracingRecomputeReport Report(IReadOnlyList<WallBracingCheck> before, IReadOnlyList<WallBracingCheck> after)
@@ -200,8 +429,6 @@ public static class BracingCheck
         return [.. said];
     }
 
-    private static string Name(IReadOnlyList<WallBracingCheck> checks, EntityId wall) => checks.First(c => c.Wall.Id == wall).Wall.Name;
-
     /// <summary>A citation-only change is announced only when the code itself changed (a pack switch), not for a relabelled segment.</summary>
     private static bool Announced(BracingChange change)
         => change.Kind != BracingChangeKind.CitationOnly || CodeOf(change.Before) != CodeOf(change.After);
@@ -209,6 +436,25 @@ public static class BracingCheck
     /// <summary>The code a passing or failing result was computed under (the only results a citation-only change is between).</summary>
     private static AdoptedCodeRef CodeOf(BracingResult result)
         => result is BracingResult.Passes p ? p.Citation.Code : ((BracingResult.Fails)result).Citation.Code;
+
+    private static string Sentence(WallBracingCheck after, BracingChange change)
+    {
+        string wall = after.Wall.Name;
+        return change.Kind switch
+        {
+            BracingChangeKind.EnteredToOutOfScope =>
+                $"{wall}'s bracing is now {Short(change.After)} under napkin's own provisions: get it engineered. "
+                + $"The check {EnteredRow.Tag} is superseded; remove it.",
+            BracingChangeKind.EnteredToNoAnswer => after.Stale is { } stale
+                ? $"{wall}'s bracing: the check {EnteredRow.Tag} no longer applies ({string.Join("; ", stale.Moved.Select(m => $"{CodeCheck.Input(m.Input)} {m.Was} → {m.Now}"))}); {Short(change.After)}."
+                : $"{wall}'s bracing: the check {EnteredRow.Tag} was removed; {Short(change.After)}.",
+            BracingChangeKind.EnteredToComputed =>
+                $"{wall}'s bracing is now checked by napkin: {Short(change.After)} — instead of the check {EnteredRow.Tag}. Remove the entered check.",
+            BracingChangeKind.EnteredChanged => $"{wall}'s entered bracing check changed: {Short(change.Before)} → {Short(change.After)}.",
+            BracingChangeKind.ToEntered => $"{wall}'s bracing is now entered by hand: {Short(change.After)}.",
+            _ => Sentence(wall, change),
+        };
+    }
 
     private static string Sentence(string wall, BracingChange change) => change.Kind switch
     {
