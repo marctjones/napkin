@@ -134,5 +134,20 @@ public class HelpSectionsTests
         Assert.Equal(ResultKind.NotChecked, HelpSections.KindOf(new OpeningCheck(opening, null) { NotChecked = "not bearing" }));
     }
 
+    [Fact]
+    [Trait("Feature", "ENTR-011")]
+    public void An_entered_header_has_its_own_kind_and_is_helped_by_the_section_on_rows_entered_by_hand()
+    {
+        Sketch sketch = Fixtures.Sample("window-in-existing-wall").Sketch;
+        Opening opening = Opening.In(sketch, Wall.All(sketch)[0])[0];
+
+        // SYNTHETIC TEST DATA - NOT CODE VALUES.
+        EnteredRow row = new("Test Code 2099", "Table ZZ-1", "p. 1, row 1", null, "A. Person", new DateOnly(2026, 9, 27), "us-zz", ValueList<string>.Empty);
+        HeaderResult.Entered entered = new(new MemberSpec(2, "2x8"), 1, 2, row);
+
+        Assert.Equal(ResultKind.Entered, HelpSections.KindOf(new OpeningCheck(opening, entered)));
+        Assert.Equal(["docs/building.md A header row you entered by hand"], Named(HelpSections.For(ResultKind.Entered)));
+    }
+
     private static List<string> Named(IEnumerable<HelpSection> sections) => [.. sections.Select(section => $"{section.Document} {section.Heading}")];
 }

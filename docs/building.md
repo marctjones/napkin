@@ -144,6 +144,10 @@ If the adopted code's pack gains a header table, napkin answers from its own tab
 entered row is superseded: an entered row never overrides napkin's own answer, even one that says
 get it engineered. A wall marked not bearing keeps the row and does not use it.
 
+**The assistant.** If you ask the assistant about an entered header, it treats the row as a number on
+screen it may talk about, and says it was entered by hand and that napkin did not compute or check
+it. It cannot enter, edit or suggest a row: only you can.
+
 ## Wall bracing
 
 Issue #39. Cutting or widening an opening shortens the solid wall beside it, and that can leave the

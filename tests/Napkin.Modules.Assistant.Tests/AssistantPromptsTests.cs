@@ -35,6 +35,17 @@ public class AssistantPromptsTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-011")]
+    public void The_answer_prompt_says_an_entered_by_hand_check_is_a_persons_typed_value()
+    {
+        Assert.Contains(
+            "A check marked ENTERED BY HAND is a value a person typed from their own copy of the code. "
+            + "Whenever you mention it, say it was entered by hand and that napkin did not compute or check it.",
+            AssistantPrompts.Ask,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_sketch_prompt_asks_for_rough_planks_only()
     {
         Assert.Contains("no stock, no species, no joints, no relationships, no walls, openings, rooms, decks or roofs", AssistantPrompts.Sketch, StringComparison.Ordinal);
