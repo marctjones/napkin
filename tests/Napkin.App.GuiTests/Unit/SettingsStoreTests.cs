@@ -188,11 +188,11 @@ public sealed class SettingsStoreTests : IDisposable
 
     [Fact]
     [Trait("Feature", "AST-006")]
-    public void Version_4_keeps_where_the_assistants_model_runs_and_starts_with_none()
+    public void Version_5_keeps_where_the_assistants_model_runs_and_starts_with_none()
     {
         // docs/design/llm-assistant.md §7, §11.2, docs/design/mlx-runtime.md §4.2, §12 decision 7:
-        // settings version 4 round-trips AssistantSettings, now including Mlx and ModelFolder.
-        Assert.Equal(4, UserSettings.CurrentVersion);
+        // settings version 4 round-trips AssistantSettings, now including Mlx and ModelFolder; 5 adds EnteredBy.
+        Assert.Equal(5, UserSettings.CurrentVersion);
         AssistantSettings fresh = new SettingsStore(FilePath).Current.Assistant;
         Assert.Equal(new AssistantSettings(AssistantProvider.None, "http://127.0.0.1:11434", null, 0.2, null), fresh);
 
@@ -203,7 +203,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Null(again.Notice);
         Assert.Equal(local, again.Current.Assistant);
         string written = File.ReadAllText(FilePath);
-        Assert.Contains("\"Version\": 4", written, StringComparison.Ordinal);
+        Assert.Contains("\"Version\": 5", written, StringComparison.Ordinal);
         Assert.Contains("\"Provider\": \"LocalServer\"", written, StringComparison.Ordinal);
         Assert.Contains("\"Model\": \"qwen3:4b-q4_K_M\"", written, StringComparison.Ordinal);
         Assert.DoesNotContain("key", written, StringComparison.OrdinalIgnoreCase);
@@ -231,6 +231,25 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(new UserSettings(), store.Current);
         Assert.Equal(AssistantSettings.None, store.Current.Assistant);
         Assert.Equal("Settings file is version 2, which this napkin does not read; using defaults.", store.Notice);
+    }
+
+    [Fact]
+    [Trait("Feature", "ENTR-008")]
+    public void The_name_last_typed_on_an_entered_row_is_kept_and_a_version_4_file_gives_the_defaults_and_a_notice()
+    {
+        // manual-code-values §8: the name typed last is offered next time; none until one is typed.
+        Assert.Null(new SettingsStore(FilePath).Current.EnteredBy);
+        new SettingsStore(FilePath).Update(s => s with { EnteredBy = "A. Person" });
+        var again = new SettingsStore(FilePath);
+        Assert.Null(again.Notice);
+        Assert.Equal("A. Person", again.Current.EnteredBy);
+        Assert.Contains("\"EnteredBy\": \"A. Person\"", File.ReadAllText(FilePath), StringComparison.Ordinal);
+
+        // Exactly what a version-4 napkin wrote; beta policy: no converter, the defaults and one line.
+        File.WriteAllText(FilePath, "{\"Version\":4,\"ShowRulers\":true,\"Theme\":\"Dark\"}");
+        var old = new SettingsStore(FilePath);
+        Assert.Equal(new UserSettings(), old.Current);
+        Assert.Equal("Settings file is version 4, which this napkin does not read; using defaults.", old.Notice);
     }
 
     [Fact]

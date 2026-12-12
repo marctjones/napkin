@@ -246,6 +246,7 @@ public partial class MainWindow
         _cutList?.ShowDesign(CurrentDesign);
         _codeWindow?.ShowDesign(CurrentDesign);
         _siteWindow?.ShowDesign(CurrentDesign);
+        _enteredWindow?.Refresh();
         if (PropertiesPanel.IsVisible && Editor.OnlySelectedBox is { } selected)
         {
             ShowFraming(selected);

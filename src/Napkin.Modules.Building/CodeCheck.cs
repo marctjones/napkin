@@ -362,6 +362,133 @@ public static class CodeCheck
     /// <summary>What a not-bearing wall's Not checked sentence adds for an opening that carries an entered row (§5.1): it is kept, and not used.</summary>
     public const string EnteredKeptText = "The header row entered by hand for this opening is kept but not used: napkin does not check a not-bearing wall's headers.";
 
+    /// <summary>What the Code check block offers a person to do about an entered row (manual-code-values §5.1, §6.4).</summary>
+    public enum EnteredOffer
+    {
+        /// <summary>Nothing: no row, and not the one situation where one may be entered.</summary>
+        None,
+
+        /// <summary>No row, a pack chosen, side and bearing said, and the engine says no table: <c>I have the code: enter this row…</c>.</summary>
+        Enter,
+
+        /// <summary>A live row: <c>Edit row…</c> and <c>Remove row</c>.</summary>
+        EditOrRemove,
+
+        /// <summary>A stale row: <c>Enter the row again…</c> and <c>Remove row</c>.</summary>
+        EnterAgainOrRemove,
+
+        /// <summary>A row napkin's own table superseded, or one kept on a not-bearing wall: only <c>Remove row</c>.</summary>
+        RemoveOnly,
+    }
+
+    /// <summary>What a check offers, by §5.1's routing: the button under No data, or the row's own buttons.</summary>
+    public static EnteredOffer OfferFor(OpeningCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        if (check.Opening.Box.EnteredHeader is null)
+        {
+            return check.Result is HeaderResult.NoData { Reason: NoDataReason.NoTableForWallKind } ? EnteredOffer.Enter : EnteredOffer.None;
+        }
+
+        return check.Result is HeaderResult.Entered ? EnteredOffer.EditOrRemove
+            : check.Stale is not null ? EnteredOffer.EnterAgainOrRemove
+            : EnteredOffer.RemoveOnly;
+    }
+
+    /// <summary>
+    /// The inputs a row typed now would be entered for: the same live values <see cref="Moved"/>
+    /// compares, so a row built from them is live the moment it is saved. Null when there is no
+    /// pack, or the wall's side is not said (§5.1 offers no form then).
+    /// </summary>
+    /// <param name="sketch">The design.</param>
+    /// <param name="opening">The opening the row is for.</param>
+    /// <param name="code">The project's resolved code.</param>
+    /// <param name="supports">What the wall supports, as typed in the form.</param>
+    public static EnteredHeaderInputs? EnteredInputs(Sketch sketch, Opening opening, CodeResolution code, string supports)
+    {
+        ArgumentNullException.ThrowIfNull(sketch);
+        ArgumentNullException.ThrowIfNull(opening);
+        ArgumentNullException.ThrowIfNull(code);
+        if (code.Pack is not { } pack || opening.Wall.Box.WallInputs?.Side is not { } side)
+        {
+            return null;
+        }
+
+        SiteValues site = sketch.Site;
+        return new EnteredHeaderInputs(
+            pack.Manifest.Id,
+            side,
+            supports.Trim(),
+            opening.Width,
+            site.GroundSnowLoadPsf,
+            site.UltimateWindSpeedMph,
+            site.SeismicDesignCategory,
+            site.FrostDepth,
+            site.BuildingWidth,
+            site.RoofLiveLoadPsf);
+    }
+
+    /// <summary>
+    /// The form's read-only "This opening" text (§1 of "How to use it"): the wall, side and bearing,
+    /// the span, the six site values as entered or "not entered", and the pack. What the wall
+    /// supports is typed in the form, so it is not here.
+    /// </summary>
+    public static string ThisOpeningWords(Opening opening, EnteredHeaderInputs inputs)
+    {
+        ArgumentNullException.ThrowIfNull(opening);
+        ArgumentNullException.ThrowIfNull(inputs);
+        bool bearing = opening.Wall.Box.WallInputs is { Bearing: true };
+        string[] parts =
+        [
+            $"{opening.Wall.Name}, {SideWords(inputs.Side)}, {(bearing ? "bearing" : "bearing not said")}",
+            $"header span {LengthWords(inputs.Span)}",
+            $"ground snow load {Psf(inputs.GroundSnowLoadPsf)}",
+            $"wind {Mph(inputs.UltimateWindSpeedMph)}",
+            $"seismic {inputs.SeismicDesignCategory ?? NotEnteredWords}",
+            $"frost depth {LengthWords(inputs.FrostDepth)}",
+            $"building width {LengthWords(inputs.BuildingWidth)}",
+            $"roof live load {Psf(inputs.RoofLiveLoadPsf)}",
+            $"under {inputs.Pack}",
+        ];
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>The fixed text at the top of the entry form (manual-code-values "How to use it").</summary>
+    public const string EnteredFormIntro =
+        "You are typing one row from your own copy of the code into this project. napkin will use it for this opening only, "
+        + "label it " + EnteredRow.Tag + " wherever it appears, and stop using it the moment the opening, the wall, the site values or the adopted code change. "
+        + "napkin does not check it. Apply your state's amendments yourself.";
+
+    /// <summary>What the form says about the site values it records (§2.1): as they are, including "not entered".</summary>
+    public const string EnteredFormSiteNote =
+        "The site values are recorded as they are, including any not entered; a change to one of them, even one now entered, makes the row stop applying.";
+
+    /// <summary>What the form says about the name it keeps (§8).</summary>
+    public const string EnteredFormNameNote = "The name goes into the project file with the row, so anyone who opens it sees who entered it.";
+
+    /// <summary>What the form says about what the wall supports, which the row saves with it so the row applies the moment it is saved.</summary>
+    public static string EnteredFormSupportsNote(string wall)
+        => $"Saved with the row as what {wall} supports, so the row applies as soon as it is saved. Another opening in {wall} with a different entry will move it.";
+
+    /// <summary>
+    /// The pack's pending amendments to the table a person typed, each as one sentence with its
+    /// verbatim footnote text (manual-code-values §2.2): "CT 2022 amends Table R602.7(1) footnote e
+    /// (p. 145): «…»". Empty when none match. Shown, never applied.
+    /// </summary>
+    /// <param name="pack">The adopted code's pack.</param>
+    /// <param name="typedTable">The table as the person typed it; an amendment matches when the typed text names its table.</param>
+    public static ImmutableArray<string> PendingAmendmentLines(LoadedPack pack, string typedTable)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        ArgumentNullException.ThrowIfNull(typedTable);
+        return
+        [
+            .. pack.Pending
+                .Where(amendment => typedTable.Contains(amendment.Table, StringComparison.OrdinalIgnoreCase))
+                .Select(amendment => $"{pack.Code.ShortName} amends Table {amendment.Table} footnote {amendment.FootnoteId} ({amendment.Source.Location}): {amendment.Text}"),
+        ];
+    }
+
     /// <summary>
     /// The entered row as a result: its member and counts, and where it came from, with the inputs
     /// it was entered for in words — never a citation, never napkin's (§3.1).

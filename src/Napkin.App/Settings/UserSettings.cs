@@ -101,8 +101,9 @@ public sealed record UserSettings
     /// 3: <see cref="Assistant"/>, where the assistant's model runs (docs/design/llm-assistant.md &#xA7;7).
     /// 4: <see cref="AssistantProvider"/> gained <see cref="AssistantProvider.Mlx"/> and <see cref="AssistantSettings"/>
     /// gained <see cref="AssistantSettings.ModelFolder"/> (docs/design/mlx-runtime.md &#xA7;4.2, &#xA7;12 decision 7).
+    /// 5: <see cref="EnteredBy"/>, the name last typed on an entered header row (docs/design/manual-code-values.md &#xA7;8).
     /// </remarks>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public int Version { get; init; } = CurrentVersion;
 
@@ -172,6 +173,13 @@ public sealed record UserSettings
     /// ever stored here.
     /// </summary>
     public AssistantSettings Assistant { get; init; } = AssistantSettings.None;
+
+    /// <summary>
+    /// The name last typed as who entered a header row by hand (manual-code-values &#xA7;8), offered again
+    /// the next time; null until one is typed, when the form offers the operating system's user name.
+    /// The name goes into the project file with the row, never from here by itself.
+    /// </summary>
+    public string? EnteredBy { get; init; }
 
     /// <summary>The view a newly opened design starts in: the plan is Top.</summary>
     public DesignView ViewForNewDesign() => OpenIn switch

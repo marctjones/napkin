@@ -1178,6 +1178,18 @@
                                     <TextBlock Name="CodeCheckDetails" FontSize="10" TextWrapping="Wrap"
                                                AutomationProperties.Name="Code check working" />
                                 </Expander>
+                                <!-- manual-code-values §5.1, §6.4 (#247): a row read from the person's own copy of the code. -->
+                                <WrapPanel Name="EnteredRowButtons" IsVisible="False">
+                                    <Button Name="EnterRowButton" Content="I have the code: enter this row…" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnEnterRowClicked" AutomationProperties.Name="Enter this row"
+                                            ToolTip.Tip="Type the one header row your own copy of the code prints for this opening. It is labelled ENTERED BY HAND everywhere, and napkin does not check it." />
+                                    <Button Name="EnterAgainButton" Content="Enter the row again…" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnEnterAgainClicked" AutomationProperties.Name="Enter the row again" />
+                                    <Button Name="EditRowButton" Content="Edit row…" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnEditRowClicked" AutomationProperties.Name="Edit row" />
+                                    <Button Name="RemoveRowButton" Content="Remove row" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnRemoveRowClicked" AutomationProperties.Name="Remove row" />
+                                </WrapPanel>
                             </StackPanel>
                             <TextBlock Name="FramingReadout" FontSize="11" TextWrapping="Wrap"
                                        AutomationProperties.Name="Framing" />

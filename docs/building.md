@@ -103,8 +103,29 @@ section names the code and each opening's result.
 When napkin says **No data** for a header because the adopted code's pack has no header table, a
 person with their own copy of the code can put the one row their opening needs into the project:
 the header, the jack and king studs each side, and where they read it — the code and its edition,
-the table, the page and the row — with their name and the date. (The window to type it comes in a
-later beta; a project file can already carry one.)
+the table, the page and the row — with their name and the date.
+
+**How to enter one.** Under the **Code check** block of a window or door in a wall whose side and
+bearing you have said, with a code chosen and no header table, press **I have the code: enter this
+row…**. A window opens, *Enter a header row — Window 1*. It says first, in fixed text, what you are
+doing: typing one row from your own copy of the code into this project, which napkin uses for this
+opening only, labels ENTERED BY HAND, stops using the moment anything it was entered for changes,
+and does not check. If the code's pack carries an amendment to the table you type (Connecticut's to
+Table R602.7(1), for one), the window shows the pack's own text of it under that — shown, never
+applied; apply it yourself. Then **This opening**, read from the drawing and not editable: the wall,
+side and bearing, the header span, the six site values as entered or "not entered", and the code.
+You fill in **what the wall supports** (as the table's column heading prints it; napkin has no table
+to offer a list from, and saves it on the wall with the row, so the row applies at once), **the
+header** (one to three plies of a library 2x), **the jack and king studs each side**, **where you
+read it** (the code and edition, the table, the page and row; notes are optional) and **who is
+entering it** (your name, offered from the last one you typed, else your computer's user name; it is
+written into the project file). **Use this row** stays disabled until every field but the notes is
+filled in. It is one undo step.
+
+Under an entered row the block offers **Edit row…** and **Remove row**; under one that no longer
+applies, **Enter the row again…** (the window with the old header, studs and citation filled in,
+against the inputs now) and **Remove row**; under one napkin's own table has superseded, **Remove
+row**. The opening's headline in the panel says *entered by hand*, not "not yet sized".
 
 napkin uses that row for that opening only, and labels it **ENTERED BY HAND** everywhere it
 appears: the part panel's headline starts with it, the citation line says who entered it, when and

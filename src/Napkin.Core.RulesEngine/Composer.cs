@@ -219,7 +219,7 @@ internal static class Composer
 
             if (!tables.TryGetValue(overlay.Table, out RawTable? table))
             {
-                pending.Add(new PendingAmendment(overlay.Table, footnote.Id, overlay.File, footnote.Source!));
+                pending.Add(new PendingAmendment(overlay.Table, footnote.Id, overlay.File, footnote.Source!, footnote.Text));
                 continue;
             }
 
