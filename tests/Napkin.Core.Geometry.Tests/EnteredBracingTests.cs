@@ -39,6 +39,14 @@ public class EnteredBracingTests
         Assert.NotEqual(entered, plain with { EnteredBracing = other });
         Assert.Equal(Row().For, Row().For with { SegmentLengths = ImmutableArray.Create(Length.Inches(54), Length.Inches(54)) });
         Assert.Equal(Row().For.GetHashCode(), (Row().For with { SegmentLengths = [Length.Inches(54), Length.Inches(54)] }).GetHashCode());
+
+        // Default is empty whichever way it arrives, so equality and hashing never meet a default array.
+        EnteredBracingInputs viaWith = Row().For with { SegmentLengths = default };
+        EnteredBracingInputs viaNew = new("us-zz-test", Length.Inches(144), Length.Inches(96), default, 99, null, null, null, null, null);
+        Assert.Empty(viaWith.SegmentLengths);
+        Assert.Equal(viaWith with { }, viaWith);
+        Assert.Equal(viaNew, viaWith);
+        Assert.Equal(viaNew.GetHashCode(), viaWith.GetHashCode());
     }
 
     [Fact]
@@ -79,6 +87,14 @@ public class EnteredBracingTests
         EntityId node = builder.AddNode(0, 0);
         Assert.Equal(RejectionReason.DanglingReference, Assert.IsType<Rejected>(Updater.Apply(builder.Sketch, new SetEnteredBracing(node, Row()))).Reason);
         Assert.Equal(RejectionReason.NonPositiveSize, Assert.IsType<Rejected>(Updater.Apply(builder.Sketch, new SetEnteredBracing(wall, Row() with { Required = new Length(-1) }))).Reason);
+
+        // What the file refuses, the updater refuses: a box that is an opening (said by its fill or by its
+        // header row) or a room is not also a wall, so it has no bracing check.
+        Box box = builder.BoxOf(wall);
+        foreach (Box notAWall in new[] { box with { Opening = OpeningFill.Glass }, box with { EnteredHeader = EnteredHeaderTests.Row() }, box with { Room = RoomInputs.None } })
+        {
+            Assert.Equal(RejectionReason.DanglingReference, Assert.IsType<Rejected>(Updater.Apply(builder.Sketch.WithEntity(notAWall), new SetEnteredBracing(wall, Row()))).Reason);
+        }
     }
 
     public static TheoryData<EnteredBracing, string> Refused() => new()

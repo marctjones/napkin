@@ -611,8 +611,8 @@ defaulted: `null` means "not entered", and the check says which input it is miss
 
 and on a box that is a wall: `"wall": { "supports": "roof-ceiling", "studSpacing": 16384,
 "bracing": [ { "from": null, "to": "<an opening's id>", "method": "some-method" } ], "side":
-"exterior", "bearing": true, "header": null }` (the values are illustrations of the shape, not code
-data).
+"exterior", "bearing": true, "header": null, "enteredBracing": null }` (the values are illustrations
+of the shape, not code data; `enteredBracing` is [below](#a-bracing-check-entered-by-hand)).
 
 | Field | Type | Refused when |
 |---|---|---|
@@ -628,7 +628,7 @@ data).
 | `site.buildingWidth` | a length, or `null` | 0 or negative |
 | `site.roofLiveLoad` | whole psf, or `null`; asked for only when a table's footnote needs it | negative, or not an integer |
 | `site.source` | `{ "text": text, "on": yyyy-MM-dd or null }` — where the values came from — or `null` | a missing field |
-| `wall` (on a box) | `null`, or `{ "supports": text or null, "studSpacing": length or null, "bracing": array or null, "side", "bearing", "header" }` | all six `null` (write `"wall": null`), empty `supports`, a spacing of 0 or less |
+| `wall` (on a box) | `null`, or `{ "supports": text or null, "studSpacing": length or null, "bracing": array or null, "side", "bearing", "header", "enteredBracing" }` | all seven `null` (write `"wall": null`), a missing field, empty `supports`, a spacing of 0 or less |
 | `wall.side` | `exterior`, `interior` or `null` (not said): which header table the check asks, and "insulation on exterior walls" | any other text |
 | `wall.bearing` | `true`, `false` or `null` (not said): only a bearing wall's headers are code-checked | not a boolean or `null` |
 | `wall.header` | `null`, or `{ "plies": 1–3, "lumber": text }`: the header the person chose for every opening of a not-bearing wall — their choice, never a code result; the lumber is not checked against the library | plies outside 1–3, empty lumber, an unknown field |

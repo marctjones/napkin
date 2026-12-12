@@ -271,8 +271,8 @@ public sealed record EnteredBracingInputs(
     Length? BuildingWidth,
     int? RoofLiveLoadPsf)
 {
-    /// <summary>Each segment's length, in order; empty, never default.</summary>
-    public ImmutableArray<Length> SegmentLengths { get; init; } = SegmentLengths.IsDefault ? [] : SegmentLengths;
+    /// <summary>Each segment's length, in order; empty, never default — through the constructor or a <c>with</c>.</summary>
+    public ImmutableArray<Length> SegmentLengths { get; init => field = value.IsDefault ? [] : value; } = SegmentLengths.IsDefault ? [] : SegmentLengths;
 
     /// <summary>Equal when every field is, the segment lengths in order.</summary>
     public bool Equals(EnteredBracingInputs? other)

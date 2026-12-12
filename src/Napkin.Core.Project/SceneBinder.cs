@@ -1869,19 +1869,17 @@ internal sealed class SceneBinder
         long? wallLength = ReadInteger(fields, SceneNames.EnteredWallLength);
         long? wallHeight = ReadInteger(fields, SceneNames.EnteredWallHeight);
         List<Length> segments = [];
-        if (Take(fields, SceneNames.EnteredSegments) is not { } segmentsValue)
+
+        // Take says so itself when the field is missing.
+        JsonElement? segmentsValue = Take(fields, SceneNames.EnteredSegments);
+        if (segmentsValue is { ValueKind: not JsonValueKind.Array } notAnArray)
         {
-            // Take has already said the field is missing.
-            segments.Clear();
+            Add(LoadProblemKind.Malformed, $"{fields.Path}/{SceneNames.EnteredSegments}", $"Expected \"{SceneNames.EnteredSegments}\" to be an array, and found {Describe(notAnArray)}.");
         }
-        else if (segmentsValue.ValueKind != JsonValueKind.Array)
-        {
-            Add(LoadProblemKind.Malformed, $"{fields.Path}/{SceneNames.EnteredSegments}", $"Expected \"{SceneNames.EnteredSegments}\" to be an array, and found {Describe(segmentsValue)}.");
-        }
-        else
+        else if (segmentsValue is { } array)
         {
             int index = 0;
-            foreach (JsonElement item in segmentsValue.EnumerateArray())
+            foreach (JsonElement item in array.EnumerateArray())
             {
                 string path = $"{fields.Path}/{SceneNames.EnteredSegments}/{index.ToString(CultureInfo.InvariantCulture)}";
                 index++;

@@ -122,8 +122,44 @@ public class EnteredBracingFormatTests
     public void Each_refusal_names_the_field(string original, string replacement, LoadProblemKind kind, string named)
         => Scenes.RefuseWith(WithRowText(Row.With(original, replacement)), kind, named);
 
+    // Copied from DeckFormatTests and RenovationFormatTests: each loads on its own (the controls below say so).
+    const string ValidDeck = """
+        { "joistDirection": "out", "joistSpacing": 16384, "joist": "2x8", "beam": { "plies": 2, "lumber": "2x10" },
+          "post": "4x4", "postCount": 3, "cantilever": 12288, "decking": "5/4x6", "deckingGap": 128, "blocking": true,
+          "supports": null, "species": null, "footingDepth": 43008,
+          "hardware": [ { "name": "Joist hanger, 2x8", "quantity": 10 } ],
+          "guard": { "height": 36864, "postSpacing": 73728, "balusterGap": 3584, "bottomClearance": 3584, "post": "4x4", "rail": "2x4", "cap": "2x6", "baluster": "2x2" },
+          "stair": { "edge": "south", "at": 12288, "width": 36864, "run": 10240, "risers": null, "stringers": 3, "stringer": "2x12", "treadBoards": 2 } }
+        """;
+
+    const string ValidRoom = """
+        { "drywall": "walls-and-ceiling", "sheet": { "width": 49152, "length": 98304 },
+          "insulation": "exterior", "insulationBy": "area", "insulationCoverage": 40,
+          "paint": "walls", "paintCoats": 2, "paintCoverage": 350,
+          "flooring": true, "flooringWaste": 10, "flooringBox": 20,
+          "baseboard": true, "baseboardStick": 98304,
+          "measured": { "south": 172032, "north": 173056, "east": null, "west": null, "diagonal1": 225280, "diagonal2": null } }
+        """;
+
+    /// <summary>The one box with its part taken away, so a deck or a room on it is refused only for what else it is.</summary>
+    static string NoPart(string json)
+    {
+        string without = System.Text.RegularExpressions.Regex.Replace(json, "\"part\": \\{.*?\"drawer\": null \\}", "\"part\": null", System.Text.RegularExpressions.RegexOptions.Singleline);
+        Assert.NotEqual(json, without);
+        return without;
+    }
+
     [Fact]
     [Trait("Feature", "ENTR-017")]
-    public void A_box_with_a_check_is_not_also_an_opening()
-        => Scenes.RefuseWith(WithRow.With("\"opening\": null", "\"opening\": { \"fill\": \"glass\", \"enteredHeader\": null }"), LoadProblemKind.InvalidValue, "opening");
+    public void A_box_with_a_check_is_not_also_an_opening_a_deck_or_a_room()
+    {
+        Scenes.RefuseWith(WithRow.With("\"opening\": null", "\"opening\": { \"fill\": \"glass\", \"enteredHeader\": null }"), LoadProblemKind.InvalidValue, "opening");
+
+        // Each is a deck or a room without the check; with it, the box would also be a wall.
+        string bare = NoPart(Scenes.OneBox);
+        Scenes.Accept(bare.With("\"deck\": null", "\"deck\": " + ValidDeck));
+        Scenes.RefuseWith(NoPart(WithRow).With("\"deck\": null", "\"deck\": " + ValidDeck), LoadProblemKind.InvalidValue, "deck");
+        Scenes.Accept(bare.With("\"room\": null", "\"room\": " + ValidRoom));
+        Scenes.RefuseWith(NoPart(WithRow).With("\"room\": null", "\"room\": " + ValidRoom), LoadProblemKind.InvalidValue, "room");
+    }
 }
