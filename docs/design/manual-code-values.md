@@ -801,13 +801,35 @@ and §13:
    undo step; unlike the header form it does not save what the wall supports, because bracing does
    not read it. Lengths are typed as feet and inches and a value that rounds is refused rather than
    rounded.
-6. **Ids:** unit features `ENTR-012…017`, workflow `GUI-ENTR-03`, run under the shipped CT pack on
-   the sample wall with everything typed obviously synthetic. The segment lengths shown to the person
-   are the wall's solid segments, exactly as the Bracing block lists them.
-7. **Model:** the issue labels this slice for a larger model. Most of it was built on Sonnet 5.5; it
-   was finished on Opus 5.5 (the out-of-scope sentence, the computed-sentence test, the coverage and
-   the mutation checks). Each commit's trailer names the model that made it.
-8. **Mutation-checked:** dropping the tag from `BracingResult.Entered.ToString`, dropping the
-   "nothing moved" guard from `BracingCheck.Check`, and answering with the entered check where
-   napkin has provisions each make a test fail (`tools/scripts/mutate.sh`).
-
+6. **Ids:** unit features `ENTR-012…018`, workflows `GUI-ENTR-03` (enter, stale, enter again) and
+   `GUI-ENTR-04` (edit, remove), mirroring `GUI-ENTR-01` and `-02`, run under the shipped CT pack on the
+   sample wall with everything typed obviously synthetic. Every button the Bracing block offers is
+   pressed by one of them. The segment lengths shown to the person are the wall's solid segments,
+   exactly as the Bracing block lists them.
+7. **Change sentences.** An entered check that napkin's own provisions answer is never said to be
+   removed: out of scope, or missing a site value the provisions need, it is "superseded by napkin's
+   own provisions; remove it"; answered, it is "now checked by napkin … instead of the check". "Was
+   removed" is said only when there is no check any more.
+8. **On paper.** The sheet's notes and the permit list print a wall's bracing with the same words as
+   the panel (`BracingCheck.Words(check)`), so a stale check prints that it no longer applies and a
+   superseded one prints napkin's answer first with the superseded sentence after it. An entered check
+   is filed as not sized: it is the person's, not napkin's sizing (`ENTR-018`). This goes beyond the
+   issue's list; the header side already did it.
+9. **The updater refuses what the file refuses.** `SetEnteredBracing` is refused on a box that is a
+   deck, a roof, an opening (its fill or its header row) or a room. A wall whose only input is its
+   check is still a wall, so slice A's `SetEnteredHeader` and the older `SetOpeningFill` now refuse it
+   too; before, either could save a file napkin would not open. `SetDeckInputs`, `SetRoofInputs` and
+   `SetRoomInputs` do not look for walls at all, for any wall; that predates this slice and is left.
+10. **Not decided here: copies.** Duplicating a wall carries its check, as duplicating an opening
+    carries its header row (`GroupCopy` copies the box whole). A copy made with its openings has the
+    same inputs, so the check applies to the copy too; a mirrored copy's segments run the other way,
+    so there it is stale. The form says "this wall only"; whether a copy should drop the check is
+    Marc's call, and both slices would follow it.
+11. **Model:** the issue labels this slice for a larger model. Most of it was built on Sonnet 5.5; it
+    was finished on Opus 5.5 (the sentences in item 7, the paper in item 8, the refusals in item 9,
+    the coverage, the mutation checks and `GUI-ENTR-04`). Each commit's trailer names the model that
+    made it.
+12. **Mutation-checked:** dropping the tag from `BracingResult.Entered.ToString`, dropping the
+    "nothing moved" guard from `BracingCheck.Check`, answering with the entered check where napkin has
+    provisions, and printing `Words(check.Result)` instead of `Words(check)` on either paper path each
+    make a test fail (`tools/scripts/mutate.sh`).

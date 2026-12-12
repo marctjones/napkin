@@ -184,8 +184,17 @@
     {
       "id": "GUI-ENTR-03",
       "area": "ui",
-      "title": "Enter a bracing check by hand, see it labelled, widen the window and undo",
-      "acceptance": "With the sample window in an existing wall under the shipped CT pack, selecting the window shows its wall's Bracing saying No data and offering I have the code: enter this check; the form shows the wall and its two 4'-6\" segments, and Use this check stays disabled until both lengths, the code, table, page and row and name are filled in; entering the check shows ENTERED BY HAND with both lengths and the shortfall derived, and the message bar says the bracing is now entered by hand; widening the window shows the stale sentence naming only the wall's segment lengths, in the panel and the message bar; undo brings the check back and one more undo removes it.",
+      "title": "Enter a bracing check by hand, see it labelled, widen the window, enter it again and undo",
+      "acceptance": "With the sample window in an existing wall under the shipped CT pack, selecting the window shows its wall's Bracing saying No data and offering I have the code: enter this check; the form shows the wall and its two 4'-6\" segments, and Use this check stays disabled until both lengths, the code, table, page and row and name are filled in; entering the check shows ENTERED BY HAND with both lengths and the shortfall derived, and the message bar says the bracing is now entered by hand; widening the window shows the stale sentence naming only the wall's segment lengths, in the panel and the message bar; Enter the check again opens the form with the old lengths and citation and the wall's new segments, and saving it makes the check apply again; each step undoes, back to no check.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "workflow"
+    },
+    {
+      "id": "GUI-ENTR-04",
+      "area": "ui",
+      "title": "Edit an entered bracing check, then remove it, undoing each",
+      "acceptance": "With a bracing check entered on the sample wall under the shipped CT pack, Edit check opens the form with the check's own lengths and citation; changing the provided length and adding a note is one undo step, shows the new comparison and the note, and the message bar says the check changed; undo puts the first check back exactly; Remove check returns the wall to No data with the entry button back and the message bar saying what was removed; undo puts the check back, live.",
       "milestone": "M10",
       "issue": 249,
       "kind": "workflow"

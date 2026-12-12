@@ -81,7 +81,8 @@ public sealed class DirectUpdater : IGeometryUpdater
             SetRoofInputs roof => ApplySetRoofInputs(sketch, roof),
             SetOpeningFill fill => sketch.Find(fill.Box) switch
             {
-                Box box when box.WallInputs is null && box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { Opening = fill.Fill }), ChangeSet.Empty with { Modified = [box.Id] }),
+                // A wall is a wall by its inputs or by its entered bracing check alone (format 18).
+                Box box when box.WallInputs is null && box.EnteredBracing is null && box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { Opening = fill.Fill }), ChangeSet.Empty with { Modified = [box.Id] }),
                 Box => new Rejected(RejectionReason.DanglingReference),
                 null => new Rejected(RejectionReason.UnknownEntity),
                 _ => new Rejected(RejectionReason.DanglingReference),

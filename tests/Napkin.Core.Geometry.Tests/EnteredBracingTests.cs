@@ -95,6 +95,11 @@ public class EnteredBracingTests
         {
             Assert.Equal(RejectionReason.DanglingReference, Assert.IsType<Rejected>(Updater.Apply(builder.Sketch.WithEntity(notAWall), new SetEnteredBracing(wall, Row()))).Reason);
         }
+
+        // And the other way: a wall whose only input is its check is still a wall, so it takes no opening fill.
+        Sketch checkOnly = builder.Sketch.WithEntity(box with { EnteredBracing = Row() });
+        Assert.Null(checkOnly.Find<Box>(wall)!.WallInputs);
+        Assert.Equal(RejectionReason.DanglingReference, Assert.IsType<Rejected>(Updater.Apply(checkOnly, new SetOpeningFill(wall, OpeningFill.Glass))).Reason);
     }
 
     public static TheoryData<EnteredBracing, string> Refused() => new()

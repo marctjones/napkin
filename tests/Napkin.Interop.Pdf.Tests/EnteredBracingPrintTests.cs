@@ -19,6 +19,7 @@ namespace Napkin.Interop.Pdf.Tests;
 public class EnteredBracingPrintTests
 {
     static readonly CodePacks One = CodePacks.Discover([Path.Combine(AppContext.BaseDirectory, "CodePacks", "one")]);
+    static readonly CodePacks OneAndBrace = CodePacks.Discover([Path.Combine(AppContext.BaseDirectory, "CodePacks", "one"), Path.Combine(AppContext.BaseDirectory, "CodePacks", "brace")]);
     static readonly CodeChoice Frame = new("us-zz-frame", 1, CodeMode.Locked, new DateOnly(2026, 9, 25));
     static readonly MaterialsLibrary Library = MaterialsLibrary.Shipped;
     static readonly LayerId WallLayer = LayerId.New(), OpeningLayer = LayerId.New();
@@ -94,5 +95,29 @@ public class EnteredBracingPrintTests
         Assert.EndsWith(Sentence, item.Lines[0], StringComparison.Ordinal);
 
         Assert.All(note.Lines.Concat(item.Lines), line => Assert.DoesNotContain("6'-9\"", line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Feature", "ENTR-018")]
+    public void Under_napkins_own_provisions_its_answer_prints_first_filed_as_sized_and_the_check_says_it_is_superseded()
+    {
+        // The SYNTHETIC us-zz-brace-a pack has bracing provisions; at 90 mph it works the line out itself.
+        Sketch live = Entered();
+        Sketch onBrace = live with
+        {
+            Code = new CodeChoice("us-zz-brace-a", 1, CodeMode.Locked, new DateOnly(2026, 9, 25)),
+            Site = live.Site with { UltimateWindSpeedMph = 90 },
+        };
+        WallBracingCheck check = Assert.Single(BracingCheck.Of(onBrace, OneAndBrace));
+        Assert.IsType<BracingResult.Fails>(check.Result);
+        const string Sentence = "napkin now answers this from its own provisions. The check ENTERED BY HAND by A. Person on 2026-09-27 said braced 6'-9\" of 8'-3\" required; remove it.";
+
+        SheetNote note = Assert.Single(SheetNotes.Of(onBrace, OneAndBrace, Library), candidate => candidate.Heading == "Wall 1: bracing");
+        Assert.Equal(BracingCheck.Words(check.Result).Headline + " " + Sentence, note.Lines[0]);
+
+        PermitItem item = Assert.Single(PermitItems.Of(onBrace, OneAndBrace, Library), candidate => candidate.What == "Wall 1: bracing");
+        Assert.Equal(PermitStatus.Sized, item.Status);
+        Assert.Equal(BracingCheck.Words(check.Result).Headline + " " + Sentence, item.Lines[0]);
+        Assert.DoesNotContain(item.Lines, line => line.StartsWith("ENTERED BY HAND", StringComparison.Ordinal));
     }
 }
