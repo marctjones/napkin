@@ -567,15 +567,15 @@ public static class CodeCheck
         return new ValueList<MovedInput>([.. moved]);
     }
 
-    private const string NotEnteredWords = "not entered";
+    internal const string NotEnteredWords = "not entered";
 
     private static string SideWords(WallSide side) => side == WallSide.Interior ? "interior" : "exterior";
 
-    private static string Psf(int? psf) => psf is { } value ? $"{value} psf" : NotEnteredWords;
+    internal static string Psf(int? psf) => psf is { } value ? $"{value} psf" : NotEnteredWords;
 
-    private static string Mph(int? mph) => mph is { } value ? $"{value} mph" : NotEnteredWords;
+    internal static string Mph(int? mph) => mph is { } value ? $"{value} mph" : NotEnteredWords;
 
-    private static string LengthWords(Length? length) => length is { } value ? value.Format(LengthFormat.Default).Text : NotEnteredWords;
+    internal static string LengthWords(Length? length) => length is { } value ? value.Format(LengthFormat.Default).Text : NotEnteredWords;
 
     /// <summary>One opening's header result under a resolved code.</summary>
     public static HeaderResult For(Sketch sketch, Opening opening, CodeResolution code)
@@ -928,6 +928,9 @@ public static class CodeCheck
         "bearing" => "whether the wall is bearing",
         "headerSpan" => "the header span",
         "pack" => "the adopted code",
+        "wallLength" => "the wall's length",
+        "wallHeight" => "the wall's height",
+        "segmentLengths" => "the wall's segment lengths",
         _ => name,
     };
 

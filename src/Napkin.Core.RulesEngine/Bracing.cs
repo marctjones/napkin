@@ -317,6 +317,27 @@ public abstract record BracingResult
         public override string ToString() => Explanation;
     }
 
+    /// <summary>
+    /// Two lengths a person typed from their own copy of the code, compared exactly
+    /// (docs/design/manual-code-values.md §3.5): the braced length they say is required and the one
+    /// they count as provided. Never napkin's data: napkin computed neither, only the comparison. The
+    /// rules engine never constructs one: only the building module's bracing check does, and only
+    /// where the pack has no bracing provisions. Every string form starts with <see cref="EnteredRow.Tag"/>.
+    /// </summary>
+    public sealed record Entered(Length Required, Length Provided, EnteredRow Entry) : BracingResult
+    {
+        /// <summary>Whether the typed provided length meets the typed required length.</summary>
+        public bool Meets => Provided >= Required;
+
+        /// <summary>How much of the typed required length is not provided; zero when it is met.</summary>
+        public Length Shortfall => Meets ? Length.Zero : Required - Provided;
+
+        /// <inheritdoc/>
+        public override string ToString()
+            => $"{EnteredRow.Tag} — braced {CellValue.Of(Provided)} of {CellValue.Of(Required)} required"
+               + (Meets ? ": meets it" : $": SHORT by {CellValue.Of(Shortfall)}") + $" — {Entry}";
+    }
+
     /// <summary>There is no data to answer from: no pack, or a pack without bracing provisions.</summary>
     public sealed record NoData(BracingNoDataReason Reason, AdoptedCodeRef? Code, string Explanation) : BracingResult
     {

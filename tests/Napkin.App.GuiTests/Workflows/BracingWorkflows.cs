@@ -285,7 +285,7 @@ public class BracingWorkflows
     }
 
     /// <summary>Scrolls the Part panel with the mouse wheel until <paramref name="control"/> is inside it.</summary>
-    static void Reveal(AppDriver app, MainWindow window, Control control)
+    internal static void Reveal(AppDriver app, MainWindow window, Control control)
     {
         ScrollViewer scroller = window.FindControl<ScrollViewer>("PropertiesScroller")!;
         for (int i = 0; i < 20 && Bottom(window, control) > Bottom(window, scroller); i++)

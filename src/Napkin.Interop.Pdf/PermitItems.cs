@@ -77,7 +77,7 @@ public static class PermitItems
             items.Add(new PermitItem(
                 $"{check.Wall.Name}: bracing",
                 status,
-                Lines(BracingCheck.Words(check.Result)),
+                Lines(BracingCheck.Words(check)),
                 status == PermitStatus.NotSized ? BracingLookup(sketch, check, code) : string.Empty));
         }
 

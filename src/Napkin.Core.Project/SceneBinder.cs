@@ -488,7 +488,7 @@ internal sealed class SceneBinder
         BoxFace? faceUp = ReadFaceUp(fields);
         long? rotation = ReadInteger(fields, SceneNames.Rotation);
         (bool partRead, Part? part) = ReadPart(fields);
-        (bool wallRead, WallInputs? wall) = ReadWallInputs(fields);
+        (bool wallRead, WallInputs? wall, EnteredBracing? enteredBracing) = ReadWallInputs(fields);
         (bool roomRead, RoomInputs? room) = ReadRoom(fields);
         (bool deckRead, DeckInputs? deck) = ReadNullable(fields, SceneNames.Deck, ReadDeck);
         (bool roofRead, RoofInputs? roof) = ReadNullable(fields, SceneNames.Roof, ReadRoof);
@@ -499,7 +499,7 @@ internal sealed class SceneBinder
         // an opening is not also a wall (format version 13, deck-and-porch §7).
         foreach ((string name, bool present) in new[] { (SceneNames.Deck, deck is not null), (SceneNames.Roof, roof is not null) })
         {
-            if (present && (part is not null || wall is not null || room is not null || opening is not null || entered is not null || (deck is not null && roof is not null)))
+            if (present && (part is not null || wall is not null || enteredBracing is not null || room is not null || opening is not null || entered is not null || (deck is not null && roof is not null)))
             {
                 Add(
                     LoadProblemKind.InvalidValue,
@@ -510,13 +510,13 @@ internal sealed class SceneBinder
             }
         }
 
-        if ((opening is not null || entered is not null) && wall is not null)
+        if ((opening is not null || entered is not null) && (wall is not null || enteredBracing is not null))
         {
             Add(LoadProblemKind.InvalidValue, $"{fields.Path}/{SceneNames.Opening}", "A box that is an opening is not also a wall: its \"wall\" must be null.");
             openingRead = false;
         }
 
-        if (room is not null && (part is not null || wall is not null))
+        if (room is not null && (part is not null || wall is not null || enteredBracing is not null))
         {
             Add(
                 LoadProblemKind.InvalidValue,
@@ -546,6 +546,7 @@ internal sealed class SceneBinder
             {
                 Part = part,
                 WallInputs = wall,
+                EnteredBracing = enteredBracing,
                 Room = room,
                 Deck = deck,
                 Roof = roof,
@@ -1225,24 +1226,24 @@ internal sealed class SceneBinder
         return text is not null && onRead ? (true, new SiteSource(text, on)) : (false, null);
     }
 
-    /// <summary>A box's wall inputs (format version 6): <c>null</c>, or what it supports and its stud spacing, not both null.</summary>
-    private (bool Read, WallInputs? Inputs) ReadWallInputs(JsonFields box)
+    /// <summary>A box's wall inputs (format version 6): <c>null</c>, or what it supports and its stud spacing, not both null; version 18 adds the entered bracing check, which can be all a wall says.</summary>
+    private (bool Read, WallInputs? Inputs, EnteredBracing? Entered) ReadWallInputs(JsonFields box)
     {
         JsonElement? element = Take(box, SceneNames.Wall);
         if (element is not { } value)
         {
-            return (false, null);
+            return (false, null, null);
         }
 
         if (value.ValueKind == JsonValueKind.Null)
         {
-            return (true, null);
+            return (true, null, null);
         }
 
         JsonFields? fields = ReadFields(value, $"{box.Path}/{SceneNames.Wall}", $"\"{SceneNames.Wall}\"");
         if (fields is null)
         {
-            return (false, null);
+            return (false, null, null);
         }
 
         int before = problems.Count;
@@ -1252,31 +1253,33 @@ internal sealed class SceneBinder
         (bool sideRead, WallSide? side) = ReadEnumOrNull(fields, SceneNames.WallSide, SceneNames.WallSides, "wall side");
         (bool bearingRead, bool? bearing) = ReadBooleanOrNull(fields, SceneNames.WallBearing);
         (bool headerRead, TypedHeader? header) = ReadTypedHeader(fields);
+        (bool enteredRead, EnteredBracing? entered) = ReadNullable(fields, SceneNames.EnteredBracing, ReadEnteredBracing);
         RejectUnknownFields(fields);
-        if (problems.Count > before || !supportsRead || !spacingRead || !bracingRead || !sideRead || !bearingRead || !headerRead)
+        if (problems.Count > before || !supportsRead || !spacingRead || !bracingRead || !sideRead || !bearingRead || !headerRead || !enteredRead)
         {
-            return (false, null);
+            return (false, null, null);
         }
 
         if (supports is { Length: 0 })
         {
             Add(LoadProblemKind.InvalidValue, $"{fields.Path}/{SceneNames.WallSupports}", "What a wall supports is a value from the code's table, or null when not chosen; this one is empty.");
-            return (false, null);
+            return (false, null, null);
         }
 
         if (spacing is <= 0)
         {
             Add(LoadProblemKind.InvalidValue, $"{fields.Path}/{SceneNames.WallStudSpacing}", "A stud spacing is greater than zero, or null for the default.");
-            return (false, null);
+            return (false, null, null);
         }
 
-        if (supports is null && spacing is null && bracing.IsEmpty && side is null && bearing is null && header is null)
+        if (supports is null && spacing is null && bracing.IsEmpty && side is null && bearing is null && header is null && entered is null)
         {
             Add(LoadProblemKind.InvalidValue, fields.Path, "A wall with nothing entered is written \"wall\": null, not an object of nulls.");
-            return (false, null);
+            return (false, null, null);
         }
 
-        return (true, new WallInputs(supports, spacing is { } s ? new Length(s) : null, bracing) { Side = side, Bearing = bearing, Header = header });
+        WallInputs? inputs = new WallInputs(supports, spacing is { } s ? new Length(s) : null, bracing) { Side = side, Bearing = bearing, Header = header }.OrNull();
+        return (true, inputs, entered);
     }
 
     /// <summary>A spelled-out value or <c>null</c>: whether it was read without a problem, and the value.</summary>
@@ -1793,6 +1796,166 @@ internal sealed class SceneBinder
             side.Value,
             supports,
             new Length(span.Value),
+            (int?)snow,
+            (int?)wind,
+            sdc,
+            frost is { } f ? new Length(f) : null,
+            width is { } w ? new Length(w) : null,
+            (int?)live);
+    }
+
+    /// <summary>
+    /// A bracing check a person entered from their own copy of the code (format version 18,
+    /// manual-code-values §3.5): every field required, each refusal naming its field.
+    /// </summary>
+    private EnteredBracing? ReadEnteredBracing(JsonFields fields)
+    {
+        int before = problems.Count;
+        long? required = ReadInteger(fields, SceneNames.EnteredRequired);
+        long? provided = ReadInteger(fields, SceneNames.EnteredProvided);
+        EnteredCitation? citation = ReadObject(fields, SceneNames.EnteredCitation) is { } cited ? ReadEnteredCitation(cited) : null;
+        string? by = ReadText(fields, SceneNames.EnteredBy);
+        (bool onRead, DateOnly? on) = ReadDateOrNull(fields, SceneNames.EnteredOn);
+        EnteredBracingInputs? inputs = ReadObject(fields, SceneNames.EnteredFor) is { } entered ? ReadEnteredBracingFor(entered) : null;
+        RejectUnknownFields(fields);
+        if (problems.Count > before || required is null || provided is null || citation is null || by is null || !onRead || inputs is null)
+        {
+            return null;
+        }
+
+        void Refuse(string name, string why) => Add(LoadProblemKind.InvalidValue, $"{fields.Path}/{name}", why);
+        if (required < 0)
+        {
+            Refuse(SceneNames.EnteredRequired, "An entered bracing check's required length is not negative.");
+        }
+
+        if (provided < 0)
+        {
+            Refuse(SceneNames.EnteredProvided, "An entered bracing check's provided length is not negative.");
+        }
+
+        if (by.Trim().Length == 0)
+        {
+            Refuse(SceneNames.EnteredBy, "An entered check says who entered it; this one is empty.");
+        }
+
+        if (on is null)
+        {
+            Refuse(SceneNames.EnteredOn, "An entered check has the date it was entered, written yyyy-MM-dd; this one is null.");
+        }
+
+        if (problems.Count > before)
+        {
+            return null;
+        }
+
+        EnteredBracing row = new(new Length(required.Value), new Length(provided.Value), citation, by, on!.Value, inputs);
+
+        // The rules' own refusals are named by field above; this is the net under them.
+        if (EnteredBracingRules.Refusal(row) is { } why)
+        {
+            Add(LoadProblemKind.InvalidValue, fields.Path, $"This entered bracing check is refused: {why}.");
+            return null;
+        }
+
+        return row;
+    }
+
+    /// <summary>The inputs an entered bracing check was entered for: the pack, the wall's length and height, each segment's length and the six site values.</summary>
+    private EnteredBracingInputs? ReadEnteredBracingFor(JsonFields fields)
+    {
+        int before = problems.Count;
+        string? pack = ReadText(fields, SceneNames.CodePack);
+        long? wallLength = ReadInteger(fields, SceneNames.EnteredWallLength);
+        long? wallHeight = ReadInteger(fields, SceneNames.EnteredWallHeight);
+        List<Length> segments = [];
+
+        // Take says so itself when the field is missing.
+        JsonElement? segmentsValue = Take(fields, SceneNames.EnteredSegments);
+        if (segmentsValue is { ValueKind: not JsonValueKind.Array } notAnArray)
+        {
+            Add(LoadProblemKind.Malformed, $"{fields.Path}/{SceneNames.EnteredSegments}", $"Expected \"{SceneNames.EnteredSegments}\" to be an array, and found {Describe(notAnArray)}.");
+        }
+        else if (segmentsValue is { } array)
+        {
+            int index = 0;
+            foreach (JsonElement item in array.EnumerateArray())
+            {
+                string path = $"{fields.Path}/{SceneNames.EnteredSegments}/{index.ToString(CultureInfo.InvariantCulture)}";
+                index++;
+                if (item.ValueKind == JsonValueKind.Number && item.TryGetInt64(out long units))
+                {
+                    segments.Add(new Length(units));
+                }
+                else
+                {
+                    Add(LoadProblemKind.Malformed, path, $"Expected a segment length as a whole number, and found {Describe(item)}.");
+                }
+            }
+        }
+
+        (bool snowRead, long? snow) = ReadIntegerOrNull(fields, SceneNames.SiteGroundSnowLoad);
+        (bool windRead, long? wind) = ReadIntegerOrNull(fields, SceneNames.SiteUltimateWindSpeed);
+        (bool sdcRead, string? sdc) = ReadTextOrNull(fields, SceneNames.SiteSeismicDesignCategory);
+        (bool frostRead, long? frost) = ReadIntegerOrNull(fields, SceneNames.SiteFrostDepth);
+        (bool widthRead, long? width) = ReadIntegerOrNull(fields, SceneNames.SiteBuildingWidth);
+        (bool liveRead, long? live) = ReadIntegerOrNull(fields, SceneNames.SiteRoofLiveLoad);
+        RejectUnknownFields(fields);
+        if (problems.Count > before || pack is null || wallLength is null || wallHeight is null
+            || !snowRead || !windRead || !sdcRead || !frostRead || !widthRead || !liveRead)
+        {
+            return null;
+        }
+
+        void Refuse(string name, string why) => Add(LoadProblemKind.InvalidValue, $"{fields.Path}/{name}", why);
+        if (!EnteredHeaderRules.IsPackId(pack))
+        {
+            Refuse(SceneNames.CodePack, $"\"{pack}\" is not a code pack id (lower case, like us-ct-2022).");
+        }
+
+        if (wallLength <= 0)
+        {
+            Refuse(SceneNames.EnteredWallLength, "An entered check's wall length is longer than zero.");
+        }
+
+        if (wallHeight <= 0)
+        {
+            Refuse(SceneNames.EnteredWallHeight, "An entered check's wall height is longer than zero.");
+        }
+
+        if (segments.Any(length => length <= Length.Zero))
+        {
+            Refuse(SceneNames.EnteredSegments, "An entered check's segment lengths are each longer than zero.");
+        }
+
+        foreach ((string name, long? value) in new[] { (SceneNames.SiteGroundSnowLoad, snow), (SceneNames.SiteUltimateWindSpeed, wind), (SceneNames.SiteRoofLiveLoad, live) })
+        {
+            if (value is < 0 or > int.MaxValue)
+            {
+                Refuse(name, "A load or a wind speed is a whole number, not negative, or null when it was not entered.");
+            }
+        }
+
+        if (sdc is { Length: 0 })
+        {
+            Refuse(SceneNames.SiteSeismicDesignCategory, "A seismic design category is text, or null when it was not entered; this one is empty.");
+        }
+
+        if (frost is < 0)
+        {
+            Refuse(SceneNames.SiteFrostDepth, "A frost depth is not negative, or null when it was not entered.");
+        }
+
+        if (width is <= 0)
+        {
+            Refuse(SceneNames.SiteBuildingWidth, "A building width is longer than zero, or null when it was not entered.");
+        }
+
+        return problems.Count > before ? null : new EnteredBracingInputs(
+            pack,
+            new Length(wallLength.Value),
+            new Length(wallHeight.Value),
+            [.. segments],
             (int?)snow,
             (int?)wind,
             sdc,

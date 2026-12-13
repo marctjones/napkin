@@ -208,14 +208,23 @@ public enum BracingChangeKind
     /// <summary>Passed or fell short; now out of scope. Flagged: the method no longer covers the line.</summary>
     ToOutOfScope,
 
+    /// <summary>Was a check entered by hand; napkin's own provisions now say it is out of scope (manual-code-values §6.3). Flagged.</summary>
+    EnteredToOutOfScope,
+
     /// <summary>Had a result (pass, short, or out of scope); now there is no answer: it can no longer be computed.</summary>
     ToNoAnswer,
+
+    /// <summary>Was a check entered by hand; it no longer applies, so there is no answer.</summary>
+    EnteredToNoAnswer,
 
     /// <summary>Still short, by a different amount or under a different section.</summary>
     FailChanged,
 
     /// <summary>Still passes, with different lengths.</summary>
     PassChanged,
+
+    /// <summary>Still a check entered by hand, edited.</summary>
+    EnteredChanged,
 
     /// <summary>Still out of scope, for a different reason or limit.</summary>
     OutOfScopeChanged,
@@ -226,8 +235,14 @@ public enum BracingChangeKind
     /// <summary>Was out of scope or had no answer; now passes.</summary>
     ToPass,
 
+    /// <summary>Was a check entered by hand; napkin's own provisions now pass or fail it.</summary>
+    EnteredToComputed,
+
     /// <summary>Had no answer; now out of scope.</summary>
     NoAnswerToOutOfScope,
+
+    /// <summary>Is now a check entered by hand: entered, or applies again.</summary>
+    ToEntered,
 
     /// <summary>Still no answer, for a different reason.</summary>
     NoAnswerChanged,
@@ -244,11 +259,11 @@ public sealed record BracingRecomputeReport(ValueList<BracingChange> Changes, in
 {
     /// <summary>The lines that became flagged: newly short, or newly out of scope.</summary>
     public IEnumerable<BracingChange> NewlyFlagged
-        => Changes.Where(c => c.Kind is BracingChangeKind.PassToFail or BracingChangeKind.ToFail
+        => Changes.Where(c => c.Kind is BracingChangeKind.PassToFail or BracingChangeKind.ToFail or BracingChangeKind.EnteredToOutOfScope
                               || (c.Kind == BracingChangeKind.ToOutOfScope && c.Before is not BracingResult.Fails));
 
     /// <summary>The lines that had a result and can no longer be computed.</summary>
-    public IEnumerable<BracingChange> NoLongerComputable => Changes.Where(c => c.Kind == BracingChangeKind.ToNoAnswer);
+    public IEnumerable<BracingChange> NoLongerComputable => Changes.Where(c => c.Kind is BracingChangeKind.ToNoAnswer or BracingChangeKind.EnteredToNoAnswer);
 }
 
 /// <summary>Total recompute and diff for wall bracing, the counterpart of the header functions above.</summary>
@@ -294,8 +309,14 @@ public static partial class Recompute
         return new BracingRecomputeReport(changes.OrderBy(c => c.Kind).ToValueList(), unchanged);
     }
 
+    // An entered check's arms come first: the fallbacks below would read one as "no answer" (§6.3).
     private static BracingChangeKind Classify(BracingResult was, BracingResult now) => (was, now) switch
     {
+        (BracingResult.Entered, BracingResult.Entered) => BracingChangeKind.EnteredChanged,
+        (BracingResult.Entered, BracingResult.OutOfScope) => BracingChangeKind.EnteredToOutOfScope,
+        (BracingResult.Entered, BracingResult.Passes or BracingResult.Fails) => BracingChangeKind.EnteredToComputed,
+        (BracingResult.Entered, _) => BracingChangeKind.EnteredToNoAnswer,
+        (_, BracingResult.Entered) => BracingChangeKind.ToEntered,
         (BracingResult.Passes a, BracingResult.Passes b) => a.Required == b.Required && a.Provided == b.Provided ? BracingChangeKind.CitationOnly : BracingChangeKind.PassChanged,
         (BracingResult.Fails a, BracingResult.Fails b) => a.Required == b.Required && a.Provided == b.Provided ? BracingChangeKind.CitationOnly : BracingChangeKind.FailChanged,
         (BracingResult.Passes, BracingResult.Fails) => BracingChangeKind.PassToFail,

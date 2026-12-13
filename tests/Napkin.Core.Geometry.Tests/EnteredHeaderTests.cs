@@ -68,6 +68,10 @@ public class EnteredHeaderTests
         EntityId node = builder.AddNode(0, 0);
         Assert.Equal(RejectionReason.DanglingReference, Assert.IsType<Rejected>(Updater.Apply(builder.Sketch, new SetEnteredHeader(node, Row()))).Reason);
         Assert.Equal(RejectionReason.NonPositiveSize, Assert.IsType<Rejected>(Updater.Apply(builder.Sketch, new SetEnteredHeader(opening, Row() with { Plies = 0 }))).Reason);
+
+        // A box with a bracing check entered by hand is a wall, even with no other wall input (format 18).
+        Sketch braced = builder.Sketch.WithEntity(builder.BoxOf(opening) with { EnteredBracing = EnteredBracingTests.Row() });
+        Assert.Equal(RejectionReason.DanglingReference, Assert.IsType<Rejected>(Updater.Apply(braced, new SetEnteredHeader(opening, Row()))).Reason);
     }
 
     public static TheoryData<EnteredHeader, string> Refused() => new()

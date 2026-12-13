@@ -146,6 +146,7 @@ public class EnteredFormHelpersTests
             "Wall 1, exterior, bearing · header span 3'-0\" · ground snow load 99 psf · wind 999 mph · seismic Z · frost depth not entered"
             + " · building width 99'-0\" · roof live load not entered · under us-ct-2022",
             CodeCheck.ThisOpeningWords(WindowIn(bare), inputs));
+        Assert.Contains(" · seismic not entered · ", CodeCheck.ThisOpeningWords(WindowIn(bare), inputs with { SeismicDesignCategory = null }), StringComparison.Ordinal);
         // A wall that has not been told it is bearing says so; one with no inputs at all has no side, so no form.
         Sketch notBearing = WithWall(bare, wall => wall with { Bearing = null });
         Assert.StartsWith("Wall 1, exterior, bearing not said · ", CodeCheck.ThisOpeningWords(WindowIn(notBearing), inputs), StringComparison.Ordinal);

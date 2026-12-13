@@ -81,7 +81,8 @@ public sealed class DirectUpdater : IGeometryUpdater
             SetRoofInputs roof => ApplySetRoofInputs(sketch, roof),
             SetOpeningFill fill => sketch.Find(fill.Box) switch
             {
-                Box box when box.WallInputs is null && box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { Opening = fill.Fill }), ChangeSet.Empty with { Modified = [box.Id] }),
+                // A wall is a wall by its inputs or by its entered bracing check alone (format 18).
+                Box box when box.WallInputs is null && box.EnteredBracing is null && box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { Opening = fill.Fill }), ChangeSet.Empty with { Modified = [box.Id] }),
                 Box => new Rejected(RejectionReason.DanglingReference),
                 null => new Rejected(RejectionReason.UnknownEntity),
                 _ => new Rejected(RejectionReason.DanglingReference),
@@ -89,7 +90,18 @@ public sealed class DirectUpdater : IGeometryUpdater
             SetEnteredHeader entered => sketch.Find(entered.Box) switch
             {
                 Box when entered.Row is { } row && EnteredHeaderRules.Refusal(row) is not null => new Rejected(RejectionReason.NonPositiveSize),
-                Box box when box.WallInputs is null && box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { EnteredHeader = entered.Row }), ChangeSet.Empty with { Modified = [box.Id] }),
+                // An opening is not also a wall (a bracing check makes it one), a deck or a roof: what the file refuses.
+                Box box when box.WallInputs is null && box.EnteredBracing is null && box.Deck is null && box.Roof is null => new Solved(sketch.WithEntity(box with { EnteredHeader = entered.Row }), ChangeSet.Empty with { Modified = [box.Id] }),
+                Box => new Rejected(RejectionReason.DanglingReference),
+                null => new Rejected(RejectionReason.UnknownEntity),
+                _ => new Rejected(RejectionReason.DanglingReference),
+            },
+            SetEnteredBracing bracing => sketch.Find(bracing.Box) switch
+            {
+                Box when bracing.Row is { } row && EnteredBracingRules.Refusal(row) is not null => new Rejected(RejectionReason.NonPositiveSize),
+                // A wall is not also a deck, a roof, an opening (its fill or its header row) or a room: what the file refuses.
+                Box box when box.Deck is null && box.Roof is null && box.Opening is null && box.EnteredHeader is null && box.Room is null
+                    => new Solved(sketch.WithEntity(box with { EnteredBracing = bracing.Row }), ChangeSet.Empty with { Modified = [box.Id] }),
                 Box => new Rejected(RejectionReason.DanglingReference),
                 null => new Rejected(RejectionReason.UnknownEntity),
                 _ => new Rejected(RejectionReason.DanglingReference),

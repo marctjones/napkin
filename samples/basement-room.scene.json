@@ -1,5 +1,5 @@
 {
-  "formatVersion": 17,
+  "formatVersion": 18,
   "units": {
     "length": "inch/1024",
     "angle": "arcsecond"
@@ -53,7 +53,8 @@
         "header": {
           "plies": 2,
           "lumber": "2x6"
-        }
+        },
+        "enteredBracing": null
       },
       "room": null,
       "deck": null,
@@ -87,7 +88,8 @@
         "header": {
           "plies": 2,
           "lumber": "2x6"
-        }
+        },
+        "enteredBracing": null
       },
       "room": null,
       "deck": null,
@@ -121,7 +123,8 @@
         "header": {
           "plies": 2,
           "lumber": "2x6"
-        }
+        },
+        "enteredBracing": null
       },
       "room": null,
       "deck": null,
@@ -155,7 +158,8 @@
         "header": {
           "plies": 2,
           "lumber": "2x6"
-        }
+        },
+        "enteredBracing": null
       },
       "room": null,
       "deck": null,

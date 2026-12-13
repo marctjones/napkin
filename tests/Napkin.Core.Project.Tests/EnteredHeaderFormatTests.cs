@@ -118,7 +118,7 @@ public class EnteredHeaderFormatTests
     public void A_box_with_a_row_is_not_also_a_wall_a_deck_or_a_roof()
     {
         string onAWall = WithRowText(Row, fill: "null")
-            .With("\"wall\": null", "\"wall\": { \"supports\": \"test-roof\", \"studSpacing\": null, \"bracing\": null, \"side\": null, \"bearing\": null, \"header\": null }");
+            .With("\"wall\": null", "\"wall\": { \"supports\": \"test-roof\", \"studSpacing\": null, \"bracing\": null, \"side\": null, \"bearing\": null, \"header\": null, \"enteredBracing\": null }");
         Scenes.RefuseWith(onAWall, LoadProblemKind.InvalidValue, "opening");
     }
 }

@@ -43,7 +43,7 @@ public static class SheetNotes
 
         foreach (WallBracingCheck check in BracingCheck.Of(sketch, packs))
         {
-            notes.Add(new SheetNote($"{check.Wall.Name}: bracing", Lines(BracingCheck.Words(check.Result))));
+            notes.Add(new SheetNote($"{check.Wall.Name}: bracing", Lines(BracingCheck.Words(check))));
         }
 
         foreach (DeckChecks deck in DeckCheck.Of(sketch, packs, library))

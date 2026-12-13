@@ -101,6 +101,69 @@
       "kind": "unit"
     },
     {
+      "id": "ENTR-012",
+      "area": "building",
+      "title": "An entered bracing check is the wall line's check where napkin has no provisions, labelled ENTERED BY HAND",
+      "acceptance": "Under a pack with no wall-bracing provisions, a wall whose entered check was entered for exactly the live inputs checks as the two typed lengths compared exactly, braced against required with the shortfall derived, and its headline, citation line, short form and result text each start with ENTERED BY HAND and name who entered it, when and from what; the bracing result union has six members and napkin never builds the sixth.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-013",
+      "area": "building",
+      "title": "An entered bracing check goes stale the moment an input it was entered for moves",
+      "acceptance": "Moving any one of the wall's length, its height, its segment lengths, the adopted code or any of the six site values (a value going from not entered to entered included) makes the wall line No data with the check stale, naming exactly that input with what it was and what it is now and never showing the typed lengths; inputs are compared as values, not as their words.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-014",
+      "area": "building",
+      "title": "Napkin's own bracing answer always wins over an entered check",
+      "acceptance": "Under a pack that has bracing provisions the entered check is superseded and napkin's own answer stands with a sentence saying so; with no pack selected the check is stale, never entered.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-015",
+      "area": "building",
+      "title": "What the Bracing block offers follows the routing, and a check is live the moment it is saved",
+      "acceptance": "The Bracing block offers entering a check where there is none, editing or removing a live one, entering again or removing a stale one, and only removing a superseded one; a check entered for the inputs napkin builds applies as soon as it is saved.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-016",
+      "area": "rules-engine",
+      "title": "A recompute tells an entered bracing check from napkin's own answers",
+      "acceptance": "The recompute's diff names five kinds for an entered check (to entered, entered changed, entered to out of scope, entered to no answer, entered to computed), each with its own sentence, ranked beside its twin so an entered check that stops being answerable or becomes out of scope is reported where the status line looks.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-017",
+      "area": "project-file",
+      "title": "A bracing check entered by hand, saved in the project file",
+      "acceptance": "A wall's entered bracing check (the two lengths, the code, table and page it was read from, who entered it and when, and the wall, segment and site inputs it was entered for) loads from a format 18 file and writes back byte-identical, alone on a wall or beside its other inputs, and a file whose check has an empty citation, a length below zero, a segment of zero or any other malformed field is refused with a message naming that field.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
+      "id": "ENTR-018",
+      "area": "permit",
+      "title": "The sheet notes and the permit list print an entered bracing check as the panel shows it",
+      "acceptance": "A wall's bracing check entered by hand prints on the sheet's notes and in the permit list with the panel's ENTERED BY HAND headline and provenance, filed as not sized, never as napkin's own sizing; a stale check prints its no-longer-applies sentence naming what moved and never the typed lengths; a superseded one prints napkin's answer with the superseded sentence.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "unit"
+    },
+    {
       "id": "GUI-ENTR-01",
       "area": "ui",
       "title": "Enter a header row by hand, see it labelled, resize the window and undo",
@@ -116,6 +179,24 @@
       "acceptance": "Edit row opens the form with the row's own header, studs and citation; changing the header and a stud count shows the new member and counts and the note in one undo step that undo reverses exactly; Remove row returns the opening to No data with the entry button, keeps what the wall supports, and undo puts the row back live.",
       "milestone": "M10",
       "issue": 247,
+      "kind": "workflow"
+    },
+    {
+      "id": "GUI-ENTR-03",
+      "area": "ui",
+      "title": "Enter a bracing check by hand, see it labelled, widen the window, enter it again and undo",
+      "acceptance": "With the sample window in an existing wall under the shipped CT pack, selecting the window shows its wall's Bracing saying No data and offering I have the code: enter this check; the form shows the wall and its two 4'-6\" segments, and Use this check stays disabled until both lengths, the code, table, page and row and name are filled in; entering the check shows ENTERED BY HAND with both lengths and the shortfall derived, and the message bar says the bracing is now entered by hand; widening the window shows the stale sentence naming only the wall's segment lengths, in the panel and the message bar; Enter the check again opens the form with the old lengths and citation and the wall's new segments, and saving it makes the check apply again; each step undoes, back to no check.",
+      "milestone": "M10",
+      "issue": 249,
+      "kind": "workflow"
+    },
+    {
+      "id": "GUI-ENTR-04",
+      "area": "ui",
+      "title": "Edit an entered bracing check, then remove it, undoing each",
+      "acceptance": "With a bracing check entered on the sample wall under the shipped CT pack, Edit check opens the form with the check's own lengths and citation; changing the provided length and adding a note is one undo step, shows the new comparison and the note, and the message bar says the check changed; undo puts the first check back exactly; Remove check returns the wall to No data with the entry button back and the message bar saying what was removed; undo puts the check back, live.",
+      "milestone": "M10",
+      "issue": 249,
       "kind": "workflow"
     }
   ]

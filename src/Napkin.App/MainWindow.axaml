@@ -1253,6 +1253,18 @@
                                     <TextBlock Name="BracingDetails" FontSize="10" TextWrapping="Wrap"
                                                AutomationProperties.Name="Bracing working" />
                                 </Expander>
+                                <!-- manual-code-values §3.5, §5.1, §6.4 (#249): two lengths from the person's own copy of the code. -->
+                                <WrapPanel Name="EnteredBracingButtons" IsVisible="False">
+                                    <Button Name="EnterBracingButton" Content="I have the code: enter this check…" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnEnterBracingClicked" AutomationProperties.Name="Enter this bracing check"
+                                            ToolTip.Tip="Type the braced length your own copy of the code requires of this wall, and the braced length you count it provides. napkin only compares the two; it is labelled ENTERED BY HAND everywhere." />
+                                    <Button Name="EnterBracingAgainButton" Content="Enter the check again…" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnEnterBracingAgainClicked" AutomationProperties.Name="Enter the bracing check again" />
+                                    <Button Name="EditBracingButton" Content="Edit check…" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnEditBracingClicked" AutomationProperties.Name="Edit bracing check" />
+                                    <Button Name="RemoveBracingButton" Content="Remove check" FontSize="10" Padding="6,2" Margin="0,0,6,4"
+                                            Click="OnRemoveBracingClicked" AutomationProperties.Name="Remove bracing check" />
+                                </WrapPanel>
                             </StackPanel>
                         </StackPanel>
 

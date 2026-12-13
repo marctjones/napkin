@@ -18,7 +18,7 @@ public class RenovationFormatTests
               "anchor": { "x": 0, "y": 0, "z": 0 }, "width": 147456, "height": 3584, "depth": 98304, "faceUp": "top", "rotation": 0,
               "part": null,
               "wall": { "supports": null, "studSpacing": null, "bracing": null, "side": "exterior", "bearing": false,
-                        "header": { "plies": 2, "lumber": "2x6" } },
+                        "header": { "plies": 2, "lumber": "2x6" }, "enteredBracing": null },
               "room": null, "deck": null, "roof": null, "opening": null, "cuts": [] }
         """;
 
@@ -43,7 +43,7 @@ public class RenovationFormatTests
 
     private static readonly string Scene = $$"""
         {
-          "formatVersion": 17,
+          "formatVersion": 18,
           "units": { "length": "inch/1024", "angle": "arcsecond" },
           "layers": [ { "id": "{{Layer}}", "name": "Default" } ],
           "entities": [
@@ -161,7 +161,7 @@ public class RenovationFormatTests
     public void A_box_that_is_a_room_is_not_also_a_part_or_a_wall()
     {
         Scenes.RefuseWith(
-            Scene.With("\"part\": null, \"wall\": null,", "\"part\": null, \"wall\": { \"supports\": \"x\", \"studSpacing\": null, \"bracing\": null, \"side\": null, \"bearing\": null, \"header\": null },"),
+            Scene.With("\"part\": null, \"wall\": null,", "\"part\": null, \"wall\": { \"supports\": \"x\", \"studSpacing\": null, \"bracing\": null, \"side\": null, \"bearing\": null, \"header\": null, \"enteredBracing\": null },"),
             LoadProblemKind.InvalidValue,
             "room",
             "not also a part or a wall");
@@ -193,9 +193,9 @@ public class RenovationFormatTests
     public void A_version_9_file_is_refused_naming_both_versions()
     {
         Scenes.RefuseWith(
-            Scene.With("\"formatVersion\": 17", "\"formatVersion\": 9"),
+            Scene.With("\"formatVersion\": 18", "\"formatVersion\": 9"),
             LoadProblemKind.UnsupportedFormatVersion,
             "format version 9",
-            "format version 17");
+            "format version 18");
     }
 }

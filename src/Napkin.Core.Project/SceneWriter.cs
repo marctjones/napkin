@@ -401,14 +401,16 @@ public static class SceneWriter
     }
 
     /// <summary>A wall's inputs (format version 6; bracing, version 8), or <c>"wall": null</c> for a box with none.</summary>
-    private static void WriteWallInputs(Utf8JsonWriter writer, WallInputs? inputs)
+    private static void WriteWallInputs(Utf8JsonWriter writer, WallInputs? inputs, EnteredBracing? entered)
     {
-        if (inputs is null)
+        if (inputs is null && entered is null)
         {
             writer.WriteNull(SceneNames.Wall);
             return;
         }
 
+        // A wall with only an entered bracing check is an object of nulls and that check (version 18).
+        inputs ??= new WallInputs(null, null);
         writer.WriteStartObject(SceneNames.Wall);
         WriteOptionalText(writer, SceneNames.WallSupports, inputs.Supports);
         WriteOptionalNumber(writer, SceneNames.WallStudSpacing, inputs.StudSpacing?.Units);
@@ -462,6 +464,51 @@ public static class SceneWriter
             writer.WriteNull(SceneNames.WallHeader);
         }
 
+        if (entered is null)
+        {
+            writer.WriteNull(SceneNames.EnteredBracing);
+        }
+        else
+        {
+            WriteEnteredBracing(writer, entered);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    /// <summary>An entered bracing check (format version 18, manual-code-values §3.5): every field written, every time.</summary>
+    private static void WriteEnteredBracing(Utf8JsonWriter writer, EnteredBracing row)
+    {
+        writer.WriteStartObject(SceneNames.EnteredBracing);
+        writer.WriteNumber(SceneNames.EnteredRequired, row.Required.Units);
+        writer.WriteNumber(SceneNames.EnteredProvided, row.Provided.Units);
+        writer.WriteStartObject(SceneNames.EnteredCitation);
+        writer.WriteString(SceneNames.Code, row.Citation.Code);
+        writer.WriteString(SceneNames.CitationTable, row.Citation.Table);
+        writer.WriteString(SceneNames.CitationLocation, row.Citation.Location);
+        WriteOptionalText(writer, SceneNames.CitationNotes, row.Citation.Notes);
+        writer.WriteEndObject();
+        writer.WriteString(SceneNames.EnteredBy, row.EnteredBy);
+        writer.WriteString(SceneNames.EnteredOn, row.EnteredOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        EnteredBracingInputs inputs = row.For;
+        writer.WriteStartObject(SceneNames.EnteredFor);
+        writer.WriteString(SceneNames.CodePack, inputs.Pack);
+        writer.WriteNumber(SceneNames.EnteredWallLength, inputs.WallLength.Units);
+        writer.WriteNumber(SceneNames.EnteredWallHeight, inputs.WallHeight.Units);
+        writer.WriteStartArray(SceneNames.EnteredSegments);
+        foreach (Length length in inputs.SegmentLengths)
+        {
+            writer.WriteNumberValue(length.Units);
+        }
+
+        writer.WriteEndArray();
+        WriteOptionalNumber(writer, SceneNames.SiteGroundSnowLoad, inputs.GroundSnowLoadPsf);
+        WriteOptionalNumber(writer, SceneNames.SiteUltimateWindSpeed, inputs.UltimateWindSpeedMph);
+        WriteOptionalText(writer, SceneNames.SiteSeismicDesignCategory, inputs.SeismicDesignCategory);
+        WriteOptionalNumber(writer, SceneNames.SiteFrostDepth, inputs.FrostDepth?.Units);
+        WriteOptionalNumber(writer, SceneNames.SiteBuildingWidth, inputs.BuildingWidth?.Units);
+        WriteOptionalNumber(writer, SceneNames.SiteRoofLiveLoad, inputs.RoofLiveLoadPsf);
+        writer.WriteEndObject();
         writer.WriteEndObject();
     }
 
@@ -605,7 +652,7 @@ public static class SceneWriter
                 writer.WriteString(SceneNames.FaceUp, SceneNames.Of(box.FaceUp));
                 writer.WriteNumber(SceneNames.Rotation, box.Rotation.Arcseconds);
                 WritePart(writer, box.Part);
-                WriteWallInputs(writer, box.WallInputs);
+                WriteWallInputs(writer, box.WallInputs, box.EnteredBracing);
                 WriteRoom(writer, box.Room);
                 WriteDeck(writer, box.Deck);
                 WriteRoof(writer, box.Roof);
