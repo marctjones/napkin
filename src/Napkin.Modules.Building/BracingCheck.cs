@@ -369,8 +369,8 @@ public static class BracingCheck
     {
         ArgumentNullException.ThrowIfNull(check);
         CheckWords words = Words(check.Result);
-        return check.Stale is { } stale ? words with { Headline = $"{words.Headline} {StaleText(stale)}" }
-            : check.Superseded is { } row ? words with { Headline = $"{words.Headline} {SupersededText(row)}" }
+        return check.Stale is { } stale ? words.FollowedBy(StaleText(stale))
+            : check.Superseded is { } row ? words.FollowedBy(SupersededText(row))
             : words;
     }
 

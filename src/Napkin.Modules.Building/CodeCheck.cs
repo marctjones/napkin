@@ -678,8 +678,8 @@ public static class CodeCheck
         }
 
         CheckWords words = Words(result, library);
-        return check.Stale is { } stale ? words with { Headline = $"{words.Headline} {StaleText(stale)}" }
-            : check.Superseded is { } row ? words with { Headline = $"{words.Headline} {SupersededText(row)}" }
+        return check.Stale is { } stale ? words.FollowedBy(StaleText(stale))
+            : check.Superseded is { } row ? words.FollowedBy(SupersededText(row))
             : words;
     }
 
@@ -945,4 +945,18 @@ public static class CodeCheck
 /// For a span interpolated by a footnote: "Interpolated between the 30 psf row (…) and the 50 psf row (…)
 /// (CT 2022 footnote e, p. 145)"; empty otherwise.
 /// </param>
-public sealed record CheckWords(string Headline, string Citation, string Details, string Interpolation);
+public sealed record CheckWords(string Headline, string Citation, string Details, string Interpolation)
+{
+    /// <summary>
+    /// These words with <paramref name="sentence"/> after the headline as a sentence of its own: the
+    /// stale and superseded sentences (manual-code-values §6.4, §5.2). A full stop goes between them
+    /// unless the headline already ends in one; a No data headline ends in a path ("Where to add
+    /// tables: docs/rules-engine.md"), which reads as it is on its own and stays that way.
+    /// </summary>
+    /// <param name="sentence">The sentence to say after the headline.</param>
+    public CheckWords FollowedBy(string sentence)
+    {
+        ArgumentNullException.ThrowIfNull(sentence);
+        return this with { Headline = Headline.EndsWith('.') ? $"{Headline} {sentence}" : $"{Headline}. {sentence}" };
+    }
+}
