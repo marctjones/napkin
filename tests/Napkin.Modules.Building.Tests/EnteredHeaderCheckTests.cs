@@ -241,6 +241,34 @@ public class EnteredHeaderCheckTests
         Assert.DoesNotContain("2x10", words.Citation + words.Details, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_stale_or_superseded_sentence_is_a_sentence_of_its_own_after_any_headline()
+    {
+        // Under CT the No data headline ends in a path, with no full stop, and on its own reads as it always has…
+        OpeningCheck stale = Check(WithWindow(Fixture(), window => window with { Width = Length.Inches(42) }));
+        HeaderResult.NoData noData = Assert.IsType<HeaderResult.NoData>(stale.Result);
+        string plain = $"{noData.Explanation} {CodeCheck.WhereToAddTables}";
+        Assert.Equal(plain, CodeCheck.Words(noData, Library).Headline);
+
+        // …so the stale sentence after it gets the full stop between them.
+        Assert.Equal($"{plain}. {CodeCheck.StaleText(stale.Stale!)}", CodeCheck.Words(stale, Library).Headline);
+        Assert.Contains("docs/rules-engine.md. The row ENTERED BY HAND by A. Person", CodeCheck.Words(stale, Library).Headline, StringComparison.Ordinal);
+
+        // A headline that already ends in a full stop gets no second one: no code, an unsaid side…
+        foreach (OpeningCheck check in new[] { Check(Fixture() with { Code = null }), Check(WithWall(Fixture(), wall => wall with { Side = null })) })
+        {
+            string headline = CodeCheck.Words(check.Result!, Library).Headline;
+            Assert.EndsWith(".", headline, StringComparison.Ordinal);
+            Assert.Equal($"{headline} {CodeCheck.StaleText(check.Stale!)}", CodeCheck.Words(check, Library).Headline);
+        }
+
+        // …and napkin's own answer, under a table.
+        OpeningCheck superseded = Check(UnderATable(Length.Inches(36)), FrameAndBrace);
+        string answer = CodeCheck.Words(superseded.Result!, Library).Headline;
+        Assert.EndsWith(".", answer, StringComparison.Ordinal);
+        Assert.Equal($"{answer} {CodeCheck.SupersededText(superseded.Superseded!)}", CodeCheck.Words(superseded, Library).Headline);
+    }
+
     /// <summary>The fixture moved under us-zz-frame, whose ZZ-HEADER table has zz-roof rows (see CodeCheckTests' summary).</summary>
     static Sketch UnderATable(Length width, string? supports = "zz-roof")
     {

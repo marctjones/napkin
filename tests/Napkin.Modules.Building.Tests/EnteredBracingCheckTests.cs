@@ -260,6 +260,34 @@ public class EnteredBracingCheckTests
     }
 
     [Fact]
+    [Trait("Feature", "ENTR-013")]
+    [Trait("Feature", "ENTR-014")]
+    public void A_stale_or_superseded_sentence_is_a_sentence_of_its_own_after_any_headline()
+    {
+        // Under CT the No data headline ends in a path, with no full stop, and on its own reads as it always has…
+        WallBracingCheck stale = Check(WithWall(Fixture(), wall => wall with { Width = Length.Inches(150) }));
+        BracingResult.NoData noData = Assert.IsType<BracingResult.NoData>(stale.Result);
+        string plain = $"{noData.Explanation} {CodeCheck.WhereToAddTables}";
+        Assert.Equal(plain, BracingCheck.Words(noData).Headline);
+
+        // …so the stale sentence after it gets the full stop between them.
+        Assert.Equal($"{plain}. {BracingCheck.StaleText(stale.Stale!)}", BracingCheck.Words(stale).Headline);
+        Assert.Contains("docs/rules-engine.md. The check ENTERED BY HAND by A. Person", BracingCheck.Words(stale).Headline, StringComparison.Ordinal);
+
+        // A headline that already ends in a full stop gets no second one: no pack selected…
+        WallBracingCheck none = Check(Fixture() with { Code = null });
+        string noPack = BracingCheck.Words(none.Result).Headline;
+        Assert.EndsWith(".", noPack, StringComparison.Ordinal);
+        Assert.Equal($"{noPack} {BracingCheck.StaleText(none.Stale!)}", BracingCheck.Words(none).Headline);
+
+        // …and napkin's own answer, under a pack with bracing provisions.
+        WallBracingCheck superseded = Check(Fixture() with { Code = new CodeChoice("us-zz-brace-a", 1, CodeMode.Following, null) }, CtAndBrace);
+        string answer = BracingCheck.Words(superseded.Result).Headline;
+        Assert.EndsWith(".", answer, StringComparison.Ordinal);
+        Assert.Equal($"{answer} {BracingCheck.SupersededText(superseded.Superseded!)}", BracingCheck.Words(superseded).Headline);
+    }
+
+    [Fact]
     [Trait("Feature", "ENTR-012")]
     public void The_result_union_is_closed_at_six()
     {
